@@ -76,6 +76,23 @@
     border:0; border-radius:12px; -moz-appearance:textfield; }
   .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
   button:disabled, input:disabled { opacity:.45; cursor:default; }
+  header { position:relative; }
+  .gear { position:absolute; right:14px; top:14px; width:46px; height:46px; border:0; background:none; color:var(--ink);
+    cursor:pointer; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .gear:active { background:var(--soft); }
+  .gear svg { width:26px; height:26px; }
+  .sheet { position:fixed; inset:0; z-index:10; display:none; background:rgba(40,25,27,.45); align-items:flex-end; justify-content:center; }
+  .sheet.on { display:flex; }
+  .card { background:var(--card); width:100%; max-width:520px; max-height:90vh; overflow:auto;
+    border-radius:28px 28px 0 0; padding:22px 24px calc(28px + env(safe-area-inset-bottom)); }
+  .card-h { display:flex; align-items:center; justify-content:space-between; }
+  .card-h h2 { margin:0; font:500 26px Georgia,"Times New Roman",serif; }
+  .card-h button { width:44px; height:44px; border:0; background:none; font-size:28px; color:var(--ink); cursor:pointer; border-radius:50%; }
+  .card h3 { margin:24px 0 4px; font-size:13px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .set { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 0; border-bottom:1px solid var(--line); font-size:17px; }
+  .set input[type=checkbox] { width:26px; height:26px; accent-color:var(--ink); }
+  .set input[type=range] { width:48%; accent-color:var(--ink); }
+  .seg { display:flex; gap:8px; }
   .ver { margin-top:22px; text-align:center; font-size:12.5px; color:var(--muted); }
   .ver button { background:none; border:0; padding:0; font:inherit; color:var(--ink); text-decoration:underline; cursor:pointer; }
   .note { margin-top:20px; max-width:380px; text-align:center; font-size:12.5px; color:var(--muted); line-height:1.4; }
@@ -85,6 +102,9 @@
 <header>
   <h1>Tempo</h1>
   <p>Cuenta atrás y respiración</p>
+  <button class="gear" id="gear" type="button" aria-label="Ajustes">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
 </header>
 <main>
   <div class="tabs" role="tablist">
@@ -104,7 +124,6 @@
       <button class="chip" data-s="120">+2'</button>
       <button class="chip reset" id="reset">Reset</button>
     </div>
-    <label class="opt"><input type="checkbox" id="mid"> Pitido a mitad de la cuenta</label>
     <div class="spacer"></div>
   </section>
 
@@ -139,16 +158,41 @@
       <button class="chip sm" data-r="10">10</button>
       <button class="chip sm" data-r="20">20</button>
     </div>
-    <label class="opt"><input type="checkbox" id="bsound" checked> Sonido suave al cambiar de fase</label>
     <p class="note">Respira por la nariz, sin forzar. Si notas mareo o incomodidad, para y respira con normalidad. Ante dudas de salud (embarazo, hipertensión, problemas respiratorios), consulta antes con un profesional.</p>
     <div class="spacer"></div>
   </section>
   <div class="ver"><span id="ver"></span> · <button id="upd" type="button">Buscar actualización</button></div>
 </main>
 
+<div class="sheet" id="sheet" role="dialog" aria-label="Ajustes">
+  <div class="card">
+    <div class="card-h"><h2>Ajustes</h2><button type="button" id="sheet-x" aria-label="Cerrar">×</button></div>
+
+    <h3>Sonido</h3>
+    <div class="set"><span>Tipo de aviso</span>
+      <div class="seg"><button type="button" class="chip sm" data-snd="bell">Campana</button><button type="button" class="chip sm" data-snd="digital">Digital</button></div></div>
+    <div class="set"><span>Volumen</span><input type="range" id="vol" min="0.1" max="1" step="0.05"></div>
+    <div class="set"><span>Vibración</span><input type="checkbox" id="vibr"></div>
+    <div class="set"><span>Probar sonido</span><button type="button" class="chip sm" id="test">Probar</button></div>
+
+    <h3>Cuenta atrás</h3>
+    <div class="set"><span>Tiempo inicial</span>
+      <div class="stepper"><button type="button" data-init="-5" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="5" max="5999" id="init"><button type="button" data-init="5" aria-label="Más">+</button></div></div>
+    <div class="set"><span>Pitido a mitad de la cuenta</span><input type="checkbox" id="mid"></div>
+
+    <h3>Respiración</h3>
+    <div class="set"><span>Sonido suave al cambiar de fase</span><input type="checkbox" id="bsound"></div>
+    <div class="set"><span>Rondas por defecto</span>
+      <div class="stepper"><button type="button" data-def="-1" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="1" max="99" id="defr"><button type="button" data-def="1" aria-label="Más">+</button></div></div>
+  </div>
+</div>
+
 <script>
 (function () {
   var ctx = null;
+  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10 };
+  try { var saved = JSON.parse(localStorage.getItem('tempo-settings') || '{}'); for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
+  function save() { try { localStorage.setItem('tempo-settings', JSON.stringify(S)); } catch (e) {} }
   function audio() {
     try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.resume) ctx.resume(); } catch (e) {}
   }
@@ -160,12 +204,12 @@
       o.connect(g); g.connect(ctx.destination);
       var t = ctx.currentTime + (delay || 0);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * S.volume), t + 0.03);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.start(t); o.stop(t + dur + 0.02);
     } catch (e) {}
   }
-  function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function vib(p) { try { if (S.vibrate && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 
   // Pitidos digitales estilo reloj de Android: ráfagas de beeps cortos y agudos
   var alarm = null, alarmTimeout = null;
@@ -180,8 +224,8 @@
           var o = ctx.createOscillator(), g = ctx.createGain();
           o.type = 'square'; o.frequency.value = 1900;
           g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime(0.16, t + 0.006);
-          g.gain.setValueAtTime(0.16, t + 0.074);
+          g.gain.linearRampToValueAtTime(0.16 * S.volume, t + 0.006);
+          g.gain.setValueAtTime(0.16 * S.volume, t + 0.074);
           g.gain.linearRampToValueAtTime(0.0001, t + 0.084);
           o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.1);
           pat.push(80, 70);
@@ -192,9 +236,35 @@
       return { stop: function () { try { master.gain.cancelScheduledValues(0); master.gain.value = 0; } catch (e) {} vib(0); } };
     } catch (e) { return { stop: function () {} }; }
   }
+  // Campana sintetizada: parciales inarmónicos con caída exponencial
+  function bell(strikes, gap) {
+    try {
+      audio();
+      var master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+      var parts = [[1, 1], [2, .55], [2.76, .4], [5.4, .22], [8.93, .1]], t0 = ctx.currentTime + 0.05, pat = [], n, i;
+      for (n = 0; n < strikes; n++) {
+        var t = t0 + n * gap;
+        for (i = 0; i < parts.length; i++) {
+          var o = ctx.createOscillator(), g = ctx.createGain(), d = 4.2 / (1 + i * 0.9);
+          o.type = 'sine'; o.frequency.value = 523 * parts[i][0];
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.3 * parts[i][1] * S.volume, t + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+          o.connect(g); g.connect(master); o.start(t); o.stop(t + d + 0.05);
+        }
+        pat.push(300, Math.max(100, Math.round(gap * 1000) - 300));
+      }
+      vib(pat);
+      return { stop: function () { try { master.gain.cancelScheduledValues(0); master.gain.value = 0; } catch (e) {} vib(0); } };
+    } catch (e) { return { stop: function () {} }; }
+  }
+  function notify(kind) {
+    if (S.sound === 'digital') return kind === 'mid' ? digital(1, 2) : kind === 'final' ? digital(30, 4) : kind === 'end' ? digital(2, 4) : digital(1, 4);
+    return kind === 'final' ? bell(12, 2.5) : kind === 'end' ? bell(2, 3) : bell(1, 1);
+  }
   function startAlarm() {
     stopAlarm();
-    alarm = digital(30, 4);
+    alarm = notify('final');
     alarmTimeout = setTimeout(function () { stopAlarm(); document.dispatchEvent(new Event('alarmend')); }, 30500);
   }
   function stopAlarm() {
@@ -217,7 +287,7 @@
 
   /* ---------- Cuenta atrás ---------- */
   (function () {
-    var INITIAL = 60;
+    var INITIAL = S.initial;
     var remaining = INITIAL, endAt = 0, timer = null, running = false;
     var total = INITIAL, paused = false, midFired = false;
     var elMid = document.getElementById('mid');
@@ -242,7 +312,7 @@
     function tick() {
       var l = (endAt - Date.now()) / 1000;
       if (l <= 0) { finish(); return; }
-      if (elMid.checked && !midFired && l <= total / 2) { midFired = true; digital(1, 2); }
+      if (elMid.checked && !midFired && l <= total / 2) { midFired = true; notify('mid'); }
       render();
     }
     function start() {
@@ -281,6 +351,10 @@
       elTime.classList.remove('done'); elGo.textContent = 'Empezar'; render();
     });
     document.addEventListener('visibilitychange', function () { if (running) tick(); });
+    document.addEventListener('initialchange', function () {
+      INITIAL = S.initial;
+      if (!running && !paused) { remaining = INITIAL; total = INITIAL; elTime.classList.remove('done'); render(); }
+    });
     render();
   })();
 
@@ -469,15 +543,59 @@
     }
     function done() {
       stop('Namasté');
-      digital(2, 4);
+      notify('end');
       elLeft.textContent = 'Sesión completada';
     }
     elGo.addEventListener('click', function () { running ? stop() : start(); });
-    setRounds(10);
+    document.addEventListener('roundschange', function () { if (!running) setRounds(S.rounds); });
+    setRounds(S.rounds);
     showTech();
   })();
+  window.__tempo = { S: S, save: save, notify: notify, stopAlarm: stopAlarm, vib: vib };
 })();
-var VERSION = 'v3';
+(function () {
+  var T = window.__tempo, S = T.S, save = T.save, notify = T.notify, stopAlarm = T.stopAlarm, vib = T.vib;
+  var $ = function (id) { return document.getElementById(id); };
+  var sheet = $('sheet');
+  function open() { sheet.classList.add('on'); }
+  function close() { sheet.classList.remove('on'); }
+  $('gear').addEventListener('click', open);
+  $('sheet-x').addEventListener('click', close);
+  sheet.addEventListener('click', function (e) { if (e.target === sheet) close(); });
+  function paintSound() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-snd]'), function (b) {
+      b.classList.toggle('sel', b.getAttribute('data-snd') === S.sound);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-snd]'), function (b) {
+    b.addEventListener('click', function () { S.sound = b.getAttribute('data-snd'); save(); paintSound(); stopAlarm(); notify('test'); });
+  });
+  $('vol').value = S.volume;
+  $('vol').addEventListener('input', function () { S.volume = parseFloat(this.value); save(); });
+  $('vol').addEventListener('change', function () { stopAlarm(); notify('test'); });
+  [['vibr', 'vibrate'], ['mid', 'mid'], ['bsound', 'phase']].forEach(function (p) {
+    var el = $(p[0]); el.checked = !!S[p[1]];
+    el.addEventListener('change', function () {
+      S[p[1]] = el.checked; save();
+      if (p[0] === 'vibr' && el.checked) vib(150);
+    });
+  });
+  $('test').addEventListener('click', function () { stopAlarm(); notify('test'); });
+  function clamp(v, a, b) { v = parseInt(v, 10); if (isNaN(v)) v = a; return Math.max(a, Math.min(b, v)); }
+  $('init').value = S.initial; $('defr').value = S.rounds;
+  function setInit(v) { S.initial = clamp(v, 5, 5999); $('init').value = S.initial; save(); document.dispatchEvent(new Event('initialchange')); }
+  function setDef(v) { S.rounds = clamp(v, 1, 99); $('defr').value = S.rounds; save(); document.dispatchEvent(new Event('roundschange')); }
+  $('init').addEventListener('change', function () { setInit(this.value); });
+  $('defr').addEventListener('change', function () { setDef(this.value); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-init]'), function (b) {
+    b.addEventListener('click', function () { setInit(S.initial + parseInt(b.getAttribute('data-init'), 10)); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-def]'), function (b) {
+    b.addEventListener('click', function () { setDef(S.rounds + parseInt(b.getAttribute('data-def'), 10)); });
+  });
+  paintSound();
+})();
+var VERSION = 'v4';
 document.getElementById('ver').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
   var b = this; b.textContent = 'Actualizando…';
