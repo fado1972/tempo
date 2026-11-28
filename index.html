@@ -211,7 +211,7 @@
 
     <h3>Respiración</h3>
     <div class="set"><span>Sonido suave al cambiar de fase</span><input type="checkbox" id="bsound"></div>
-    <div class="set"><span>Rondas por defecto</span>
+    <div class="set"><span>Rondas</span>
       <div class="stepper"><button type="button" data-def="-1" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="1" max="99" id="defr"><button type="button" data-def="1" aria-label="Más">+</button></div></div>
     <p class="note" style="max-width:none;text-align:left">Respira por la nariz, sin forzar. Si notas mareo o incomodidad, para y respira con normalidad. Ante dudas de salud (embarazo, hipertensión, problemas respiratorios), consulta antes con un profesional.</p>
 
@@ -223,7 +223,7 @@
 <script>
 (function () {
   var ctx = null;
-  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10 };
+  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer' };
   try { var saved = JSON.parse(localStorage.getItem('tempo-settings') || '{}'); for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
   function save() { try { localStorage.setItem('tempo-settings', JSON.stringify(S)); } catch (e) {} }
   function audio() {
@@ -315,8 +315,10 @@
       Array.prototype.forEach.call(document.querySelectorAll('.panel'), function (p) {
         p.classList.toggle('on', p.id === t.getAttribute('data-p'));
       });
+      S.tab = t.getAttribute('data-p'); save();
     });
   });
+  if (S.tab === 'p-breath') tabs[1].click();
 
   /* ---------- Cuenta atrás ---------- */
   (function () {
@@ -422,7 +424,8 @@
         ph: [['Inhala', 4, 1], ['Exhala · zumba', 8, .45]],
         cue: function () { return 'Boca cerrada, vibra la «m» en la cabeza'; } }
     ];
-    var sel = 0, rounds = 10, durs = [];
+    var sel = 0, rounds = S.rounds, durs = [];
+    TECHS.forEach(function (t, i) { if (t.id === S.tech) sel = i; });
     var running = false, phs = [], phIdx = 0, round = 1, phaseEnd = 0, phaseDur = 0, timer = null;
 
     var $ = function (id) { return document.getElementById(id); };
@@ -442,26 +445,30 @@
     }
     function cycleLen(list) { return list.reduce(function (a, p) { return a + p[1]; }, 0); }
     function idleInfo() {
+      if (durs.length !== TECHS[sel].ph.length) return;
       var rt = TECHS[sel].ratio;
       if (rt) durs = rt.map(function (k) { return durs[0] * k; });
       var list = curPhases();
       elPat.textContent = list.map(function (p) { return p[1]; }).join(' – ') + ' segundos';
       elCount.textContent = rounds + (rounds === 1 ? ' ronda' : ' rondas');
       elLeft.textContent = 'Duración total ' + fmt(cycleLen(list) * rounds);
+      if (!S.dur) S.dur = {};
+      S.dur[TECHS[sel].id] = durs.slice(); save();
     }
     function clamp(v, min, max) { v = parseInt(v, 10); if (isNaN(v)) v = min; return Math.max(min, Math.min(max, v)); }
 
     TECHS.forEach(function (t, i) {
       var b = document.createElement('button');
-      b.className = 'chip sm' + (i === 0 ? ' sel' : '');
+      b.className = 'chip sm' + (i === sel ? ' sel' : '');
       b.textContent = t.name;
-      b.addEventListener('click', function () { if (!running) { sel = i; showTech(); } });
+      b.addEventListener('click', function () { if (!running) { sel = i; S.tech = TECHS[i].id; save(); showTech(); } });
       elTechs.appendChild(b);
     });
 
     function showTech() {
       var t = TECHS[sel];
-      durs = t.ph.map(function (p) { return p[1]; });
+      var sv = S.dur && S.dur[t.id];
+      durs = (sv && sv.length === t.ph.length) ? sv.slice() : t.ph.map(function (p) { return p[1]; });
       Array.prototype.forEach.call(elTechs.children, function (c, i) { c.classList.toggle('sel', i === sel); });
       elName.textContent = t.name + ' · ' + t.sub;
       elDesc.textContent = t.desc;
@@ -473,7 +480,7 @@
         row.className = 'step';
         row.innerHTML = '<span>' + p[0].split(' ')[0] + '</span><div class="stepper">' +
           '<button type="button" data-i="' + i + '" data-d="-1" aria-label="Menos">−</button>' +
-          '<input type="number" inputmode="numeric" min="' + min + '" max="99" value="' + p[1] + '" data-i="' + i + '" data-min="' + min + '">' +
+          '<input type="number" inputmode="numeric" min="' + min + '" max="99" value="' + durs[i] + '" data-i="' + i + '" data-min="' + min + '">' +
           '<button type="button" data-i="' + i + '" data-d="1" aria-label="Más">+</button></div><em>s</em>';
         elSteps.appendChild(row);
       });
@@ -505,7 +512,8 @@
     });
 
     function setRounds(v) {
-      rounds = clamp(v, 1, 99); elRInput.value = rounds;
+      rounds = clamp(v, 1, 99); elRInput.value = rounds; S.rounds = rounds;
+      var dr = document.getElementById('defr'); if (dr) dr.value = rounds;
       Array.prototype.forEach.call(elRounds.querySelectorAll('[data-r]'), function (c) {
         c.classList.toggle('sel', parseInt(c.getAttribute('data-r'), 10) === rounds);
       });
@@ -516,7 +524,7 @@
       if (!d || running) return;
       setRounds(rounds + parseInt(d, 10));
     });
-    elRInput.addEventListener('input', function () { if (!running && elRInput.value !== '') { rounds = clamp(elRInput.value, 1, 99); idleInfo(); } });
+    elRInput.addEventListener('input', function () { if (!running && elRInput.value !== '') { rounds = clamp(elRInput.value, 1, 99); S.rounds = rounds; idleInfo(); } });
     elRInput.addEventListener('change', function () { if (!running) setRounds(elRInput.value); });
     elRounds.addEventListener('click', function (e) {
       var r = e.target.getAttribute && e.target.getAttribute('data-r');
@@ -581,8 +589,8 @@
     }
     elGo.addEventListener('click', function () { running ? stop() : start(); });
     document.addEventListener('roundschange', function () { if (!running) setRounds(S.rounds); });
-    setRounds(S.rounds);
     showTech();
+    setRounds(S.rounds);
   })();
   window.__tempo = { S: S, save: save, notify: notify, stopAlarm: stopAlarm, vib: vib };
 })();
@@ -628,7 +636,7 @@
   });
   paintSound();
 })();
-var VERSION = 'v5';
+var VERSION = 'v6';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
