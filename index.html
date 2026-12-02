@@ -127,6 +127,10 @@
   .rrow { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px; font-size:13px; color:var(--muted); flex-wrap:wrap; }
   .mini { display:flex; gap:6px; }
   .chip.xs { min-width:40px; height:38px; padding:0 10px; font-size:15px; }
+  .time { margin-bottom:4px; }
+  .tot { color:var(--muted); font-size:14px; margin-bottom:30px; font-variant-numeric:tabular-nums; }
+  #adds { gap:10px; max-width:380px; }
+  #adds .chip { min-width:64px; height:50px; padding:0 14px; font-size:18px; }
 </style>
 </head>
 <body>
@@ -146,8 +150,10 @@
   <!-- CUENTA ATRÁS -->
   <section class="panel on" id="p-timer">
     <div class="time" id="time" role="timer" aria-live="off">1:00</div>
+    <div class="tot" id="tot"></div>
     <button class="main-btn" id="go">Empezar</button>
     <div class="row" id="adds">
+      <button class="chip" id="sign" type="button" aria-label="Alternar sumar y restar">±</button>
       <button class="chip" data-s="5">+5"</button>
       <button class="chip" data-s="10">+10"</button>
       <button class="chip" data-s="15">+15"</button>
@@ -223,7 +229,7 @@
 <script>
 (function () {
   var ctx = null;
-  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer' };
+  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0 };
   try { var saved = JSON.parse(localStorage.getItem('tempo-settings') || '{}'); for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
   function save() { try { localStorage.setItem('tempo-settings', JSON.stringify(S)); } catch (e) {} }
   function audio() {
@@ -323,26 +329,35 @@
   /* ---------- Cuenta atrás ---------- */
   (function () {
     var INITIAL = S.initial;
-    var remaining = INITIAL, endAt = 0, timer = null, running = false;
-    var total = INITIAL, paused = false, midFired = false;
+    var target = S.target > 0 ? S.target : INITIAL;   // tiempo configurado: Empezar vuelve a él
+    var remaining = target, endAt = 0, timer = null, running = false;
+    var total = target, paused = false, midFired = false, minus = false;
     var elMid = document.getElementById('mid');
     var elTime = document.getElementById('time'), elGo = document.getElementById('go');
+    var elTot = document.getElementById('tot'), elSign = document.getElementById('sign');
+    var chips = document.querySelectorAll('#adds [data-s]');
 
     function fmt(s) {
       s = Math.max(0, Math.ceil(s));
       var m = Math.floor(s / 60), r = s % 60;
       return m + ':' + (r < 10 ? '0' : '') + r;
     }
+    function idle() { return !running && !paused; }
     function left() { return running ? (endAt - Date.now()) / 1000 : remaining; }
     function render() {
       elTime.textContent = fmt(left());
+      elTot.textContent = 'Total ' + fmt(idle() ? target : total);
       document.title = running ? fmt(left()) + ' · Cuenta atrás' : 'Cuenta atrás y respiración';
+    }
+    function saveTarget() { S.target = target; save(); }
+    function toTarget() {
+      remaining = target; elTime.classList.remove('done'); elGo.textContent = 'Empezar'; render();
     }
     function finish() {
       clearInterval(timer); running = false; paused = false; remaining = 0;
-      elTime.textContent = '0:00'; elTime.classList.add('done');
-      elGo.textContent = 'Empezar';
+      elTime.classList.add('done');
       startAlarm(); elGo.textContent = 'Parar alarma';
+      render();
     }
     function tick() {
       var l = (endAt - Date.now()) / 1000;
@@ -352,7 +367,7 @@
     }
     function start() {
       audio(); stopAlarm();
-      if (remaining <= 0) remaining = INITIAL;
+      if (remaining <= 0) remaining = target;
       if (!paused) { total = remaining; midFired = false; }
       paused = false;
       elTime.classList.remove('done');
@@ -363,34 +378,48 @@
     function pause() {
       remaining = Math.max(0, (endAt - Date.now()) / 1000);
       running = false; paused = true; clearInterval(timer);
-      elGo.textContent = remaining < INITIAL && remaining > 0 ? 'Continuar' : 'Empezar';
+      elGo.textContent = 'Continuar';
       render();
     }
     elGo.addEventListener('click', function () {
-      if (alarm) { stopAlarm(); elTime.classList.remove('done'); elGo.textContent = 'Empezar'; render(); return; }
+      if (alarm) { stopAlarm(); toTarget(); return; }
       running ? pause() : start();
     });
-    document.addEventListener('alarmend', function () { if (!running) { elTime.classList.remove('done'); elGo.textContent = 'Empezar'; } });
+    document.addEventListener('alarmend', function () { if (idle()) toTarget(); });
+
+    function lab(s) { return (s >= 60 && s % 60 === 0) ? (s / 60) + "'" : s + '"'; }
+    function paint() {
+      Array.prototype.forEach.call(chips, function (c) {
+        c.textContent = (minus ? '\u2212' : '+') + lab(parseInt(c.getAttribute('data-s'), 10));
+      });
+      elSign.classList.toggle('sel', minus);
+    }
+    elSign.addEventListener('click', function () { minus = !minus; paint(); });
     document.getElementById('adds').addEventListener('click', function (e) {
       var s = e.target.getAttribute && e.target.getAttribute('data-s');
       if (!s) return;
-      s = parseInt(s, 10);
-      stopAlarm(); if (!running && !paused && remaining <= 0) elGo.textContent = 'Empezar';
-      elTime.classList.remove('done');
-      if (running || paused) total += s;
-      if (running) endAt += s * 1000; else remaining += s;
+      var d = (minus ? -1 : 1) * parseInt(s, 10);
+      var wasAlarm = stopAlarm();
+      if (wasAlarm || (idle() && remaining <= 0)) { toTarget(); }
+      if (running) {
+        total = Math.max(1, total + d); endAt += d * 1000;
+      } else if (paused) {
+        total = Math.max(1, total + d); remaining = Math.max(1, remaining + d);
+      } else {
+        target = Math.max(1, target + d); remaining = target; saveTarget();
+      }
       render();
     });
     document.getElementById('reset').addEventListener('click', function () {
-      stopAlarm(); clearInterval(timer); running = false; paused = false; midFired = false; remaining = INITIAL;
-      elTime.classList.remove('done'); elGo.textContent = 'Empezar'; render();
+      stopAlarm(); clearInterval(timer); running = false; paused = false; midFired = false;
+      target = INITIAL; saveTarget(); toTarget();
     });
     document.addEventListener('visibilitychange', function () { if (running) tick(); });
     document.addEventListener('initialchange', function () {
       INITIAL = S.initial;
-      if (!running && !paused) { remaining = INITIAL; total = INITIAL; elTime.classList.remove('done'); render(); }
+      if (idle()) { target = INITIAL; saveTarget(); toTarget(); }
     });
-    render();
+    paint(); render();
   })();
 
   /* ---------- Respiración yóguica ---------- */
@@ -636,7 +665,7 @@
   });
   paintSound();
 })();
-var VERSION = 'v6';
+var VERSION = 'v7';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
