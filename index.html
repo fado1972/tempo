@@ -127,6 +127,17 @@
   .rrw small { color:var(--muted); font-size:13px; }
   .rrw button { width:34px; height:34px; border:0; background:none; font-size:20px; color:var(--muted); cursor:pointer; }
   .rrw.best b::after { content:' ★'; }
+  .bquick { display:flex; flex-direction:column; align-items:center; gap:14px; margin-top:20px; width:100%; }
+  #rounds { gap:10px; }
+  #rounds .chip { min-width:58px; height:46px; padding:0 12px; font-size:17px; }
+  #p-breath.busy .bquick { display:none; }
+  #bsheet .steps { display:block; max-width:none; margin-top:6px; }
+  #bsheet .step { flex-direction:row; justify-content:space-between; align-items:center; margin-top:14px; font-size:16px; color:var(--ink); max-width:none; }
+  #bsheet .step span { flex:1; }
+  #bsheet .step em { display:inline; width:14px; color:var(--muted); font-style:normal; margin-left:6px; }
+  #bsheet .rrow { margin-top:18px; font-size:16px; color:var(--ink); justify-content:space-between; }
+  #bsheet .stepper button { width:40px; height:40px; }
+  #bsheet .stepper input { height:40px; }
   .mhint2 { font-size:13px; color:var(--muted); text-align:center; }
   #mchips { gap:10px; }
   #mchips .chip { min-width:58px; height:46px; padding:0 12px; font-size:17px; }
@@ -271,18 +282,13 @@
 
     <button class="main-btn" id="bgo">Empezar</button>
 
-    <div class="steps" id="steps"></div>
-    <div class="rrow"><span>Rondas</span>
-      <div class="stepper" id="rstep">
-        <button type="button" data-d="-1" aria-label="Menos">−</button>
-        <input type="number" inputmode="numeric" min="1" max="99" value="10" id="rinput">
-        <button type="button" data-d="1" aria-label="Más">+</button>
-      </div>
+    <div class="bquick">
       <div class="mini" id="rounds">
-        <button class="chip xs" data-r="5">5</button>
-        <button class="chip xs" data-r="10">10</button>
-        <button class="chip xs" data-r="20">20</button>
+        <button class="chip" data-r="5">5</button>
+        <button class="chip" data-r="10">10</button>
+        <button class="chip" data-r="20">20</button>
       </div>
+      <button class="chip" id="bcfg" type="button">Opciones de respiración</button>
     </div>
     <div class="spacer"></div>
   </section>
@@ -422,6 +428,19 @@
       </div>
   </div>
 </div>
+<div class="sheet" id="bsheet" role="dialog" aria-label="Opciones de respiración">
+  <div class="card">
+    <div class="card-h"><h2 id="bsh-t">Respiración</h2><button type="button" id="bs-x" aria-label="Cerrar">×</button></div>
+    <div class="steps" id="steps"></div>
+    <div class="rrow"><span>Rondas</span>
+      <div class="stepper" id="rstep">
+        <button type="button" data-d="-1" aria-label="Menos">−</button>
+        <input type="number" inputmode="numeric" min="1" max="99" value="10" id="rinput">
+        <button type="button" data-d="1" aria-label="Más">+</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="sheet" id="csheet" role="dialog" aria-label="Ritmo propio">
   <div class="card">
     <div class="card-h"><h2>Mi ritmo</h2><button type="button" id="cs-x" aria-label="Cerrar">×</button></div>
@@ -445,6 +464,7 @@
     <div class="set"><span>Total</span><b id="ptotal">0:00</b></div>
     <div class="pbtns">
       <button type="button" class="chip sm" id="pdel">Borrar</button>
+      <button type="button" class="chip sm" id="pdup">Duplicar</button>
       <span style="flex:1"></span>
       <button type="button" class="chip sm" id="pcancel">Cancelar</button>
       <button type="button" class="chip sm sel" id="psave">Guardar</button>
@@ -995,7 +1015,12 @@
       if (r && !running) setRounds(parseInt(r, 10));
     });
 
+    var bsh = $('bsheet');
+    $('bcfg').addEventListener('click', function () { if (!running) { $('bsh-t').textContent = TECHS[sel].name; bsh.classList.add('on'); } });
+    $('bs-x').addEventListener('click', function () { bsh.classList.remove('on'); });
+    bsh.addEventListener('click', function (e) { if (e.target === bsh) bsh.classList.remove('on'); });
     function setLocked(on) {
+      document.getElementById('p-breath').classList.toggle('busy', on);
       Array.prototype.forEach.call(document.querySelectorAll('#steps input, #steps button, #rinput, #rstep button, #rounds button'),
         function (el) { el.disabled = on; });
     }
@@ -1293,7 +1318,7 @@
       var pf = $('pfields'); pf.innerHTML = '';
       KEYS.forEach(function (k) { pf.appendChild(timeRow(k)); });
       pf.appendChild(numRow('reps', 'Repeticiones')); pf.appendChild(numRow('sets', 'Sets'));
-      $('pdel').style.display = (!nw && P.length > 1) ? '' : 'none'; $('pdel').textContent = 'Borrar';
+      $('pdel').style.display = (!nw && P.length > 1) ? '' : 'none'; $('pdel').textContent = 'Borrar'; $('pdup').style.display = nw ? 'none' : '';
       updTotal(); psheet.classList.add('on');
     }
     function closeEdit() { psheet.classList.remove('on'); }
@@ -1305,6 +1330,12 @@
       ed.name = $('pname').value.trim() || ed.name; clean(ed);
       if (isNew) P.push(ed); else for (var i = 0; i < P.length; i++) if (P[i].id === ed.id) P[i] = ed;
       S.presets = P; S.preset = ed.id; save(); populate(); finished = false; paint(); closeEdit();
+    });
+    $('pdup').addEventListener('click', function () {
+      var nm = ($('pname').value.trim() || ed.name), cp = JSON.parse(JSON.stringify(ed));
+      clean(cp); cp.id = uid(); cp.name = (nm.length + 8 > 24 ? nm.slice(0, 16) : nm) + ' (copia)';
+      P.push(cp); S.presets = P; S.preset = cp.id; save(); populate(); finished = false; paint();
+      closeEdit(); openEdit(false);
     });
     $('pdel').addEventListener('click', function () {
       if (!delArmed) { delArmed = true; this.textContent = '¿Seguro?'; return; }
@@ -1743,7 +1774,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v21';
+var VERSION = 'v22';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
