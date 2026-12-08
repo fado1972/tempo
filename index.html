@@ -793,6 +793,12 @@
       if (S.iSound) tone(880, 0.14, 0.45);
       vibe(60);
     }
+    // Cambio de fase: dos notas distintas a los pitidos 3-2-1. Sube al empezar trabajo, baja al descansar
+    function phaseBeep(k) {
+      var up = (k === 'warm' || k === 'work');
+      if (S.iSound) { tone(up ? 784 : 1175, 0.28, 0.5); tone(up ? 1175 : 784, 0.4, 0.5, 0.24); }
+      vibe([180, 80, 180]);
+    }
     function startSeg(i) { idx = i; segEnd = Date.now() + segs[i].d * 1000; lastC = 1e9; }
     function finish() {
       clearInterval(timer); running = false; paused = false; finished = true; wlOff(); lock(false);
@@ -804,7 +810,7 @@
       var l = (segEnd - Date.now()) / 1000;
       if (l <= 0) {
         if (idx + 1 >= segs.length) { finish(); return; }
-        startSeg(idx + 1); l = segs[idx].d;
+        startSeg(idx + 1); phaseBeep(segs[idx].k); l = segs[idx].d;
       } else {
         var c = Math.ceil(l);
         if (c <= 3 && c < segs[idx].d && c !== lastC) { lastC = c; beep3(); }
@@ -814,7 +820,7 @@
     function start() {
       audio();
       segs = build(cur()); if (!segs.length) return;
-      finished = false; running = true; paused = false; startSeg(0);
+      finished = false; running = true; paused = false; startSeg(0); phaseBeep(segs[0].k);
       elGo.textContent = 'Pausar'; lock(true); wlOn();
       clearInterval(timer); timer = setInterval(tick, 100); paint();
     }
@@ -835,7 +841,7 @@
       if (i < 0) i = 0;
       if (i >= segs.length) { finish(); return; }
       idx = i; lastC = 1e9;
-      if (running) segEnd = Date.now() + segs[i].d * 1000; else segRem = segs[i].d;
+      if (running) { segEnd = Date.now() + segs[i].d * 1000; phaseBeep(segs[i].k); } else segRem = segs[i].d;
       paint();
     }
     elGo.addEventListener('click', function () { if (running) pause(); else if (paused) resume(); else start(); });
@@ -983,7 +989,7 @@
   });
   paintSound();
 })();
-var VERSION = 'v8';
+var VERSION = 'v9';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
