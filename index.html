@@ -303,6 +303,16 @@
       <div class="stepper"><button type="button" data-def="-1" aria-label="Menos">−</button><input type="number" inputmode="numeric" min="1" max="99" id="defr"><button type="button" data-def="1" aria-label="Más">+</button></div></div>
     <p class="note" style="max-width:none;text-align:left">Respira por la nariz, sin forzar. Si notas mareo o incomodidad, para y respira con normalidad. Ante dudas de salud (embarazo, hipertensión, problemas respiratorios), consulta antes con un profesional.</p>
 
+    <h3>Copia de seguridad</h3>
+    <div class="set"><span>Guardar en el móvil</span><button type="button" class="chip sm" id="bk-save">Archivo</button></div>
+    <div class="set"><span>Enviar a Drive, correo…</span><button type="button" class="chip sm" id="bk-share">Compartir</button></div>
+    <div class="set"><span>Restaurar una copia</span><button type="button" class="chip sm" id="bk-load">Importar</button></div>
+    <input type="file" id="bk-file" accept="application/json,.json" hidden>
+    <div class="set" id="bk-confirm" style="display:none"><span>¿Sustituir tus datos?</span>
+      <div class="seg"><button type="button" class="chip sm" id="bk-no">Cancelar</button><button type="button" class="chip sm sel" id="bk-ok">Importar</button></div></div>
+    <p class="note" id="bk-msg" style="max-width:none;text-align:left"></p>
+    <p class="note" id="bk-last" style="max-width:none;text-align:left;margin-top:4px"></p>
+
     <h3>Aplicación</h3>
     <div class="set"><span id="ver2"></span><button type="button" class="chip sm" id="upd">Buscar actualización</button></div>
   </div>
@@ -311,7 +321,7 @@
 <script>
 (function () {
   var ctx = null;
-  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true };
+  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '' };
   try { var saved = JSON.parse(localStorage.getItem('tempo-settings') || '{}'); for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
   function save() { try { localStorage.setItem('tempo-settings', JSON.stringify(S)); } catch (e) {} }
   function audio() {
@@ -987,9 +997,64 @@
   Array.prototype.forEach.call(document.querySelectorAll('[data-def]'), function (b) {
     b.addEventListener('click', function () { setDef(S.rounds + parseInt(b.getAttribute('data-def'), 10)); });
   });
+  (function () {
+    var msg = $('bk-msg'), file = $('bk-file'), pending = null;
+    function say(t) { msg.textContent = t; }
+    function p2(n) { return (n < 10 ? '0' : '') + n; }
+    function stamp() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+    function snapshot() {
+      return JSON.stringify({ app: 'tempo', format: 1, version: VERSION, exported: new Date().toISOString(), settings: S }, null, 2);
+    }
+    function mkFile() { return new File([snapshot()], 'tempo-copia-' + stamp() + '.json', { type: 'application/json' }); }
+    function showLast() {
+      var t = 'Aún no has hecho ninguna copia.';
+      if (S.lastBackup) {
+        try { t = 'Última copia: ' + new Date(S.lastBackup).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }); }
+        catch (e) { t = 'Última copia: ' + S.lastBackup.slice(0, 10); }
+      }
+      $('bk-last').textContent = t;
+    }
+    function done() { S.lastBackup = new Date().toISOString(); save(); showLast(); }
+    $('bk-save').addEventListener('click', function () {
+      var f = mkFile(), a = document.createElement('a');
+      a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      say('Archivo generado: ' + f.name + '. Debería quedar en la carpeta Descargas.'); done();
+    });
+    $('bk-share').addEventListener('click', function () {
+      var f = mkFile();
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f], title: 'Copia de Tempo' }).then(function () { say('Copia enviada.'); done(); },
+          function (e) { if (!e || e.name !== 'AbortError') say('No se pudo compartir: ' + (e && e.message ? e.message : 'error')); });
+      } else { say('Este navegador no permite compartir archivos. Usa "Archivo".'); }
+    });
+    $('bk-load').addEventListener('click', function () { file.click(); });
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0]; if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        try {
+          var o = JSON.parse(r.result);
+          if (!o || o.app !== 'tempo' || !o.settings || typeof o.settings !== 'object') throw new Error('x');
+          pending = o.settings;
+          var n = Array.isArray(pending.presets) ? pending.presets.length : 0;
+          say('Copia del ' + String(o.exported || '').slice(0, 10) + ' con ' + n + ' presets. Al importar se sustituyen tus ajustes y presets actuales.');
+          $('bk-confirm').style.display = '';
+        } catch (e) { pending = null; $('bk-confirm').style.display = 'none'; say('Ese archivo no es una copia de Tempo válida.'); }
+      };
+      r.readAsText(f); file.value = '';
+    });
+    $('bk-no').addEventListener('click', function () { pending = null; $('bk-confirm').style.display = 'none'; say('Importación cancelada.'); });
+    $('bk-ok').addEventListener('click', function () {
+      if (!pending) return;
+      for (var k in S) if (k !== 'lastBackup' && k in pending) S[k] = pending[k];
+      save(); location.reload();
+    });
+    showLast();
+  })();
   paintSound();
 })();
-var VERSION = 'v9';
+var VERSION = 'v10';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
