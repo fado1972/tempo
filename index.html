@@ -55,7 +55,14 @@
 
   /* Respiración */
   .techs { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:24px; }
-  .tname { margin:18px 0 0; font:500 26px Georgia,"Times New Roman",serif; text-align:center; }
+  .thead { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:12px; max-width:100%; }
+  .tname { margin:0; font:500 26px Georgia,"Times New Roman",serif; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .info { flex:none; width:28px; height:28px; border-radius:50%; border:1px solid var(--muted); background:transparent; color:var(--muted);
+    font:italic 600 15px Georgia,serif; cursor:pointer; padding:0; line-height:1; }
+  .info:active { background:var(--soft); }
+  #isheet .idesc { text-align:left; max-width:none; }
+  .isub { margin:6px 0 0; color:var(--ink); font-size:16px; }
+  .idesc { text-align:left; max-width:none; font-size:16px !important; line-height:1.5 !important; margin-top:12px !important; }
   .tdesc { margin:6px 0 0; color:var(--muted); font-size:15px; text-align:center; max-width:380px; line-height:1.4; }
   .pattern { margin-top:8px; color:var(--muted); font-size:14px; letter-spacing:.5px; }
   .orb-wrap { position:relative; width:min(72vw,300px); aspect-ratio:1; margin:26px 0 10px; display:flex;
@@ -148,7 +155,7 @@
   #msheet .mini { flex-wrap:wrap; justify-content:flex-end; }
   #msheet .stepper button { width:40px; height:40px; }
   #msheet .stepper input { height:40px; }
-  .tname { font-size:22px; margin-top:10px; }
+  .tname { font-size:22px; margin-top:0; }
   .tdesc { font-size:13px; line-height:1.35; margin-top:4px; }
   .pattern { margin-top:4px; font-size:13px; }
   .orb-wrap { width:min(54vw,27vh,250px); margin:12px 0 4px; }
@@ -270,8 +277,7 @@
   <!-- RESPIRACIÓN -->
   <section class="panel" id="p-breath">
     <div class="techs" id="techs"></div>
-    <h2 class="tname" id="tname"></h2>
-    <p class="tdesc" id="tdesc"></p>
+    <div class="thead"><h2 class="tname" id="tname"></h2><button type="button" class="info" id="tinfo" aria-label="Información de la técnica">i</button></div>
     <div class="pattern" id="tpattern"></div>
 
     <div class="orb-wrap" aria-live="polite">
@@ -429,6 +435,14 @@
           <button class="chip xs" data-p="30">30 s</button>
         </div>
       </div>
+  </div>
+</div>
+<div class="sheet" id="isheet" role="dialog" aria-label="Información de la técnica">
+  <div class="card">
+    <div class="card-h"><h2 id="isn"></h2><button type="button" id="is-x" aria-label="Cerrar">×</button></div>
+    <p class="isub" id="tsub"></p>
+    <p class="tdesc idesc" id="tdesc"></p>
+    <p class="tdesc idesc" id="tcue"></p>
   </div>
 </div>
 <div class="sheet" id="bsheet" role="dialog" aria-label="Opciones de respiración">
@@ -954,7 +968,8 @@
       var sv = S.dur && S.dur[t.id];
       durs = (sv && sv.length === t.ph.length) ? sv.slice() : t.ph.map(function (p) { return p[1]; });
       Array.prototype.forEach.call(elTechs.children, function (c, i) { c.classList.toggle('sel', i === sel); });
-      elName.textContent = t.name + ' · ' + t.sub;
+      elName.textContent = t.name; $('tsub').textContent = t.sub; $('isn').textContent = t.name;
+      $('tcue').textContent = t.cue ? 'Pista: ' + t.cue(1) : '';
       elDesc.textContent = t.desc;
       elSteps.innerHTML = '';
       t.ph.forEach(function (p, i) {
@@ -1015,6 +1030,10 @@
       if (r && !running) setRounds(parseInt(r, 10));
     });
 
+    var ish = $('isheet');
+    $('tinfo').addEventListener('click', function () { ish.classList.add('on'); });
+    $('is-x').addEventListener('click', function () { ish.classList.remove('on'); });
+    ish.addEventListener('click', function (e) { if (e.target === ish) ish.classList.remove('on'); });
     var bsh = $('bsheet');
     $('bcfg').addEventListener('click', function () { if (!running) { $('bsh-t').textContent = TECHS[sel].name; bsh.classList.add('on'); } });
     $('bs-x').addEventListener('click', function () { bsh.classList.remove('on'); });
@@ -1774,7 +1793,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v23';
+var VERSION = 'v24';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
