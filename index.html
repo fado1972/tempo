@@ -207,7 +207,10 @@
   .dot { display:inline-block; width:14px; height:14px; border-radius:50%; margin-right:10px; vertical-align:-1px; }
   .stepper input.tin { width:78px; }
   .tname-in { width:60%; height:44px; border:0; border-radius:12px; background:var(--soft); color:var(--ink); font-size:17px; padding:0 12px; }
-  .pbtns { display:flex; gap:10px; align-items:center; margin-top:20px; }
+  .pbtns { display:flex; flex-wrap:wrap; gap:10px 8px; align-items:center; margin-top:20px; }
+  .pbtns .pg { display:flex; gap:8px; }
+  .pbtns .pg.r { margin-left:auto; }
+  .pbtns .chip { flex:none; min-width:0; padding:0 14px; font-size:15px; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; }
   #csheet .set b, #psheet .set b { font-size:19px; font-weight:500; }
   .gear.hist { left:10px; right:auto; }
   .toast { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:30; display:none;
@@ -463,11 +466,8 @@
     <div id="pfields"></div>
     <div class="set"><span>Total</span><b id="ptotal">0:00</b></div>
     <div class="pbtns">
-      <button type="button" class="chip sm" id="pdel">Borrar</button>
-      <button type="button" class="chip sm" id="pdup">Duplicar</button>
-      <span style="flex:1"></span>
-      <button type="button" class="chip sm" id="pcancel">Cancelar</button>
-      <button type="button" class="chip sm sel" id="psave">Guardar</button>
+      <div class="pg"><button type="button" class="chip sm" id="pdel">Borrar</button><button type="button" class="chip sm" id="pdup">Duplicar</button></div>
+      <div class="pg r"><button type="button" class="chip sm" id="pcancel">Cancelar</button><button type="button" class="chip sm sel" id="psave">Guardar</button></div>
     </div>
   </div>
 </div>
@@ -1774,7 +1774,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v22';
+var VERSION = 'v23';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
