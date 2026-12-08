@@ -307,9 +307,11 @@
     <div class="set"><span>Guardar en el móvil</span><button type="button" class="chip sm" id="bk-save">Archivo</button></div>
     <div class="set"><span>Enviar a Drive, correo…</span><button type="button" class="chip sm" id="bk-share">Compartir</button></div>
     <div class="set"><span>Restaurar una copia</span><button type="button" class="chip sm" id="bk-load">Importar</button></div>
-    <input type="file" id="bk-file" accept="application/json,.json" hidden>
+    <input type="file" id="bk-file" accept="application/json,text/plain,.json,.txt" hidden>
+    <div class="set"><span>Restaurar desde texto copiado</span><button type="button" class="chip sm" id="bk-paste">Pegar</button></div>
     <div class="set" id="bk-confirm" style="display:none"><span>¿Sustituir tus datos?</span>
       <div class="seg"><button type="button" class="chip sm" id="bk-no">Cancelar</button><button type="button" class="chip sm sel" id="bk-ok">Importar</button></div></div>
+    <p class="note" style="max-width:none;text-align:left">Para elegir la carpeta al guardar, en Chrome activa Ajustes → Descargas → «Preguntar dónde guardar los archivos» (el nombre puede variar según tu móvil).</p>
     <p class="note" id="bk-msg" style="max-width:none;text-align:left"></p>
     <p class="note" id="bk-last" style="max-width:none;text-align:left;margin-top:4px"></p>
 
@@ -1006,6 +1008,8 @@
       return JSON.stringify({ app: 'tempo', format: 1, version: VERSION, exported: new Date().toISOString(), settings: S }, null, 2);
     }
     function mkFile() { return new File([snapshot()], 'tempo-copia-' + stamp() + '.json', { type: 'application/json' }); }
+    // Para compartir se usa texto plano: Chrome admite menos tipos de archivo al compartir que al descargar
+    function mkShareFile() { return new File([snapshot()], 'tempo-copia-' + stamp() + '.txt', { type: 'text/plain' }); }
     function showLast() {
       var t = 'Aún no has hecho ninguna copia.';
       if (S.lastBackup) {
@@ -1021,28 +1025,38 @@
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
       say('Archivo generado: ' + f.name + '. Debería quedar en la carpeta Descargas.'); done();
     });
+    function shareText(prev) {
+      if (!navigator.share) { say('No se pudo compartir' + (prev ? ' (' + prev + ')' : '') + '. Usa "Archivo".'); return; }
+      navigator.share({ title: 'Copia de Tempo', text: snapshot() }).then(function () { say('Copia enviada como texto. Para restaurarla, cópiala y usa "Pegar".'); done(); },
+        function (e) { if (!e || e.name !== 'AbortError') say('No se pudo compartir (' + (e && e.name ? e.name : 'error') + '). Usa "Archivo".'); });
+    }
     $('bk-share').addEventListener('click', function () {
-      var f = mkFile();
+      var f = mkShareFile();
       if (navigator.canShare && navigator.canShare({ files: [f] })) {
         navigator.share({ files: [f], title: 'Copia de Tempo' }).then(function () { say('Copia enviada.'); done(); },
-          function (e) { if (!e || e.name !== 'AbortError') say('No se pudo compartir: ' + (e && e.message ? e.message : 'error')); });
-      } else { say('Este navegador no permite compartir archivos. Usa "Archivo".'); }
+          function (e) { if (e && e.name === 'AbortError') return; shareText(e && e.name); });
+      } else { shareText(''); }
     });
     $('bk-load').addEventListener('click', function () { file.click(); });
+    function handleText(txt) {
+      try {
+        var o = JSON.parse(txt);
+        if (!o || o.app !== 'tempo' || !o.settings || typeof o.settings !== 'object') throw new Error('x');
+        pending = o.settings;
+        var n = Array.isArray(pending.presets) ? pending.presets.length : 0;
+        say('Copia del ' + String(o.exported || '').slice(0, 10) + ' con ' + n + ' presets. Al importar se sustituyen tus ajustes y presets actuales.');
+        $('bk-confirm').style.display = '';
+      } catch (e) { pending = null; $('bk-confirm').style.display = 'none'; say('Eso no es una copia de Tempo válida.'); }
+    }
     file.addEventListener('change', function () {
       var f = file.files && file.files[0]; if (!f) return;
       var r = new FileReader();
-      r.onload = function () {
-        try {
-          var o = JSON.parse(r.result);
-          if (!o || o.app !== 'tempo' || !o.settings || typeof o.settings !== 'object') throw new Error('x');
-          pending = o.settings;
-          var n = Array.isArray(pending.presets) ? pending.presets.length : 0;
-          say('Copia del ' + String(o.exported || '').slice(0, 10) + ' con ' + n + ' presets. Al importar se sustituyen tus ajustes y presets actuales.');
-          $('bk-confirm').style.display = '';
-        } catch (e) { pending = null; $('bk-confirm').style.display = 'none'; say('Ese archivo no es una copia de Tempo válida.'); }
-      };
+      r.onload = function () { handleText(r.result); };
       r.readAsText(f); file.value = '';
+    });
+    $('bk-paste').addEventListener('click', function () {
+      if (!navigator.clipboard || !navigator.clipboard.readText) { say('Este navegador no permite pegar desde el portapapeles.'); return; }
+      navigator.clipboard.readText().then(handleText, function () { say('No se pudo leer el portapapeles. Concede el permiso e inténtalo de nuevo.'); });
     });
     $('bk-no').addEventListener('click', function () { pending = null; $('bk-confirm').style.display = 'none'; say('Importación cancelada.'); });
     $('bk-ok').addEventListener('click', function () {
@@ -1054,7 +1068,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v10';
+var VERSION = 'v11';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
