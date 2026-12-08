@@ -22,9 +22,9 @@
   header p { margin:6px 0 0; color:var(--muted); font-size:14px; }
   main { flex:1; background:var(--card); border-radius:32px 32px 0 0; padding:28px 24px calc(32px + env(safe-area-inset-bottom));
     display:flex; flex-direction:column; align-items:center; }
-  .tabs { width:100%; border-bottom:1px solid var(--line); display:flex; gap:12px; justify-content:space-between; overflow-x:auto; scrollbar-width:none; }
+  .tabs { width:100%; border-bottom:1px solid var(--line); display:flex; gap:6px; justify-content:space-between; overflow-x:auto; scrollbar-width:none; }
   .tabs::-webkit-scrollbar { display:none; }
-  .tab { background:none; border:0; border-bottom:2px solid transparent; padding:0 0 12px; font-size:14.5px; white-space:nowrap; flex:none;
+  .tab { background:none; border:0; border-bottom:2px solid transparent; padding:0 0 12px; font-size:13px; white-space:nowrap; flex:none;
     color:var(--muted); cursor:pointer; margin-bottom:-1px; }
   .tab.on { color:var(--ink); border-bottom-color:var(--ink); }
   .panel { display:none; width:100%; flex-direction:column; align-items:center; flex:1; }
@@ -110,6 +110,19 @@
   .techs .chip { flex:none; }
   /* Meditar: pantalla limpia (reloj, botón, atajos); el resto de opciones vive en una hoja */
   #p-med .tot { margin-bottom:26px; }
+  #p-hold .time { font-size:clamp(60px,19vw,96px); margin:34px 0 0; letter-spacing:-1px; font-variant-numeric:tabular-nums; }
+  #p-hold .tot { margin-bottom:24px; }
+  .rstats { display:flex; justify-content:space-around; width:100%; margin-top:26px; }
+  .rstats div { text-align:center; }
+  .rstats b { display:block; font:400 24px Georgia,"Times New Roman",serif; font-variant-numeric:tabular-nums; }
+  .rstats span { font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); }
+  #retChart { width:100%; max-width:320px; margin-top:14px; color:var(--ink); }
+  #retChart svg { width:100%; height:auto; display:block; }
+  #retList { width:100%; max-width:380px; margin-top:6px; }
+  .rrw { display:flex; align-items:center; justify-content:space-between; padding:9px 4px; border-bottom:1px solid var(--line); font-size:15px; font-variant-numeric:tabular-nums; }
+  .rrw small { color:var(--muted); font-size:13px; }
+  .rrw button { width:34px; height:34px; border:0; background:none; font-size:20px; color:var(--muted); cursor:pointer; }
+  .rrw.best b::after { content:' ★'; }
   .mhint2 { font-size:13px; color:var(--muted); text-align:center; }
   #mchips { gap:10px; }
   #mchips .chip { min-width:58px; height:46px; padding:0 12px; font-size:17px; }
@@ -216,6 +229,7 @@
     <button class="tab" data-p="p-breath" role="tab">Respiración</button>
     <button class="tab" data-p="p-int" role="tab">Intervalos</button>
     <button class="tab" data-p="p-med" role="tab">Meditar</button>
+    <button class="tab" data-p="p-hold" role="tab">Retén</button>
   </div>
 
   <!-- CUENTA ATRÁS -->
@@ -313,6 +327,29 @@
       <button class="chip" id="mcfg" type="button">Opciones de meditación</button>
       <div class="mhint2" id="msum"></div>
     </div>
+    <div class="spacer"></div>
+  </section>
+  <!-- RETÉN (cronómetro de retención) -->
+  <section class="panel" id="p-hold">
+    <div class="time" id="retTime">0:00.0</div>
+    <div class="tot" id="retTot"></div>
+    <button class="main-btn" id="retGo">Empezar retención</button>
+    <div class="rrow" style="margin-top:16px"><span>Aviso a los</span>
+      <div class="stepper" id="retStep">
+        <button type="button" data-d="-5" aria-label="Menos">&minus;</button>
+        <input type="number" inputmode="numeric" min="0" max="600" value="0" id="retGoal" class="tin">
+        <button type="button" data-d="5" aria-label="Más">+</button>
+      </div>
+      <span>s (0 = sin aviso)</span>
+    </div>
+    <div class="rstats">
+      <div><b id="retBest">–</b><span>Mejor</span></div>
+      <div><b id="retAvg">–</b><span>Media (5)</span></div>
+      <div><b id="retToday">0</b><span>Hoy</span></div>
+    </div>
+    <div id="retChart"></div>
+    <div id="retList"></div>
+    <button class="chip reset" id="retClr" type="button" style="margin-top:14px;display:none">Borrar marcas</button>
     <div class="spacer"></div>
   </section>
 </main>
@@ -459,7 +496,7 @@
 <script>
 (function () {
   var ctx = null;
-  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [], log: [], mMin: 10, mEvery: 0, mPrep: 0, mStart: true, mSnd: 'gong', mAmb: 'none', mAmbVol: 0.5 };
+  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [], log: [], mMin: 10, mEvery: 0, mPrep: 0, mStart: true, mSnd: 'gong', mAmb: 'none', mAmbVol: 0.5, holds: [], hGoal: 0 };
   try { var saved = JSON.parse(localStorage.getItem('tempo-settings') || '{}'); for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
   function save() { try { localStorage.setItem('tempo-settings', JSON.stringify(S)); } catch (e) {} }
   function audio() {
@@ -511,10 +548,10 @@
     save(); return stats();
   }
   var toastTimer = null;
-  function toast(title, secs, st) {
+  function toast(title, secs, st, custom) {
     var el = document.getElementById('toast'); if (!el) return;
-    var l2 = 'Esta sesión: ' + fmtDur(secs);
-    if (st) l2 += ' · Hoy: ' + st.todayN + (st.todayN === 1 ? ' sesión' : ' sesiones') + ' (' + fmtDur(st.todaySecs) + ')' +
+    var l2 = custom || ('Esta sesión: ' + fmtDur(secs));
+    if (st && !custom) l2 += ' · Hoy: ' + st.todayN + (st.todayN === 1 ? ' sesión' : ' sesiones') + ' (' + fmtDur(st.todaySecs) + ')' +
       ' · Racha: ' + st.streak + (st.streak === 1 ? ' día' : ' días');
     el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = title; el.lastChild.textContent = l2;
     el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.remove('on'); }, 10000);
@@ -1438,6 +1475,93 @@
     paintSet(); render();
   })();
 
+  /* ---------- Retén: cronómetro de retención con marcas ---------- */
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var running = false, t0 = 0, timer = null, fired = false, wlock = null, armed = false;
+    var elTime = $('retTime'), elGo = $('retGo');
+    function fmtT(e) { var q = Math.floor(e * 10 + 1e-6), m = Math.floor(q / 600), sec = Math.floor(q % 600 / 10), d = q % 10; return m + ':' + p2(sec) + '.' + d; }
+    function fmtS(e) { e = Math.round(e); return Math.floor(e / 60) + ':' + p2(e % 60); }
+    function holds() { if (!Array.isArray(S.holds)) S.holds = []; return S.holds; }
+    function wlOn() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wlock = l; l.addEventListener('release', function () { if (wlock === l) wlock = null; }); }, function () {}); } catch (e) {} }
+    function wlOff() { try { if (wlock) { wlock.release(); wlock = null; } } catch (e) {} }
+    function when(iso) {
+      var d = new Date(iso), hm = p2(d.getHours()) + ':' + p2(d.getMinutes());
+      if (dkey(d) === dkey(new Date())) return 'hoy ' + hm;
+      try { return d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + hm; } catch (e) { return dkey(d) + ' ' + hm; }
+    }
+    function chart(arr) {
+      var last = arr.slice(-10), mx = 1, W = 280, n = last.length, bw = Math.min(24, Math.floor(W / Math.max(n, 1)) - 6), best = 0, i;
+      last.forEach(function (h) { if (h.s > mx) mx = h.s; if (h.s > best) best = h.s; });
+      var svg = '<svg viewBox="0 0 280 110" role="img" aria-label="Últimas marcas">';
+      last.forEach(function (h, j) {
+        var step = W / n, cx = j * step + step / 2, ht = Math.round(h.s / mx * 64);
+        svg += '<rect x="' + (cx - bw / 2) + '" y="' + (84 - ht) + '" width="' + bw + '" height="' + Math.max(ht, 3) + '" rx="4" fill="currentColor" opacity="' + (h.s === best ? 1 : 0.45) + '"/>';
+        svg += '<text x="' + cx + '" y="' + (78 - ht) + '" text-anchor="middle" font-size="11" fill="currentColor">' + Math.round(h.s) + '</text>';
+      });
+      return svg + '</svg>';
+    }
+    function renderStats() {
+      var a = holds(), best = 0, i, tk = dkey(new Date()), today = 0, sum = 0, l5 = a.slice(-5);
+      a.forEach(function (h) { if (h.s > best) best = h.s; if (dkey(new Date(h.t)) === tk) today++; });
+      l5.forEach(function (h) { sum += h.s; });
+      $('retBest').textContent = a.length ? fmtS(best) : '–';
+      $('retAvg').textContent = l5.length ? fmtS(sum / l5.length) : '–';
+      $('retToday').textContent = today;
+      $('retChart').innerHTML = a.length ? chart(a) : '';
+      var box = $('retList'); box.innerHTML = '';
+      if (!a.length) { box.innerHTML = '<p class="mhint2" style="margin-top:18px">Aún no hay marcas. Cada retención que pares se guarda aquí.</p>'; }
+      a.slice(-6).reverse().forEach(function (h) {
+        var idx = a.indexOf(h), row = document.createElement('div'); row.className = 'rrw' + (h.s === best ? ' best' : '');
+        row.innerHTML = '<small></small><b></b><button type="button" aria-label="Borrar marca">×</button>';
+        row.children[0].textContent = when(h.t); row.children[1].textContent = fmtT(h.s);
+        row.children[2].addEventListener('click', function () { a.splice(idx, 1); save(); renderStats(); });
+        box.appendChild(row);
+      });
+      $('retClr').style.display = a.length ? '' : 'none';
+      $('retClr').textContent = 'Borrar marcas'; armed = false;
+    }
+    function render() {
+      var e = running ? (Date.now() - t0) / 1000 : 0;
+      elTime.textContent = fmtT(e);
+      var g = S.hGoal || 0;
+      $('retTot').textContent = running ? (g ? 'Aviso a los ' + fmtT(g) : 'Sin aviso') : (g ? 'Aviso a los ' + fmtS(g) : 'Cronómetro de retención');
+      elGo.textContent = running ? 'Parar' : 'Empezar retención';
+      document.title = running ? fmtT(e) + ' · Retén' : 'Cuenta atrás y respiración';
+    }
+    function tick() {
+      var e = (Date.now() - t0) / 1000;
+      if (S.hGoal > 0 && !fired && e >= S.hGoal) { fired = true; notify('mid'); }
+      render();
+    }
+    function start() { audio(); stopAlarm(); t0 = Date.now(); fired = false; running = true; wlOn(); clearInterval(timer); timer = setInterval(tick, 100); render(); }
+    function stop() {
+      var e = (Date.now() - t0) / 1000; clearInterval(timer); running = false; wlOff(); vib(60);
+      elTime.textContent = fmtT(e);
+      if (e >= 1) {
+        var a = holds(), prevBest = 0; a.forEach(function (h) { if (h.s > prevBest) prevBest = h.s; });
+        var sec = Math.round(e * 10) / 10; a.push({ t: new Date().toISOString(), s: sec });
+        if (a.length > 300) S.holds = a.slice(-300);
+        save();
+        var rec = a.length > 1 && sec > prevBest;
+        toast(rec ? '¡Nuevo récord!' : 'Marca guardada', sec, null, fmtT(sec) + (rec ? ' · anterior ' + fmtT(prevBest) : (prevBest ? ' · mejor ' + fmtT(prevBest) : '')));
+        renderStats();
+      }
+      elGo.textContent = 'Empezar retención'; document.title = 'Cuenta atrás y respiración';
+    }
+    elGo.addEventListener('click', function () { running ? stop() : start(); });
+    function setGoal(v) { v = parseInt(v, 10); if (isNaN(v)) v = 0; S.hGoal = Math.max(0, Math.min(600, v)); $('retGoal').value = S.hGoal; save(); if (!running) render(); }
+    $('retStep').addEventListener('click', function (e) { var d = e.target.getAttribute && e.target.getAttribute('data-d'); if (d) setGoal((S.hGoal || 0) + +d); });
+    $('retGoal').addEventListener('change', function () { setGoal(this.value); });
+    $('retClr').addEventListener('click', function () {
+      if (!armed) { armed = true; this.textContent = 'Toca otra vez para borrar todo'; return; }
+      S.holds = []; save(); renderStats();
+    });
+    document.addEventListener('visibilitychange', function () { if (running) { tick(); if (!document.hidden && !wlock) wlOn(); } });
+    S.hGoal = Math.max(0, Math.min(600, parseInt(S.hGoal, 10) || 0)); $('retGoal').value = S.hGoal;
+    renderStats(); render();
+  })();
+
   /* ---------- Historial (hoja) ---------- */
   (function () {
     var $ = function (id) { return document.getElementById(id); };
@@ -1600,7 +1724,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v19';
+var VERSION = 'v20';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
