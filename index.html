@@ -168,12 +168,31 @@
   .tname-in { width:60%; height:44px; border:0; border-radius:12px; background:var(--soft); color:var(--ink); font-size:17px; padding:0 12px; }
   .pbtns { display:flex; gap:10px; align-items:center; margin-top:20px; }
   #csheet .set b, #psheet .set b { font-size:19px; font-weight:500; }
+  .gear.hist { left:10px; right:auto; }
+  .toast { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:30; display:none;
+    background:var(--ink); color:#fff; border-radius:18px; padding:14px 16px; box-shadow:0 6px 24px rgba(40,25,27,.35); }
+  .toast.on { display:block; }
+  .toast b { display:block; font-size:17px; margin-bottom:4px; font-weight:600; }
+  .toast span { display:block; font-size:14px; opacity:.9; line-height:1.4; }
+  .hgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px; }
+  .hbox { background:var(--soft); border-radius:16px; padding:12px 8px; text-align:center; }
+  .hbox b { display:block; font-size:24px; font-weight:500; font-variant-numeric:tabular-nums; }
+  .hbox small { font-size:11px; letter-spacing:.8px; color:var(--muted); text-transform:uppercase; }
+  #hchart { width:100%; margin-top:14px; color:var(--ink); }
+  #hchart svg { width:100%; height:auto; display:block; }
+  .hrow { display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .hrow small { color:var(--muted); font-size:12.5px; display:block; }
+  .hrow em { font-style:normal; color:var(--muted); font-size:12px; }
+  .hline { margin:10px 0 0; font-size:14px; color:var(--muted); }
 </style>
 </head>
 <body>
 <header>
   <h1>Tempo</h1>
   <p id="ver"></p>
+  <button class="gear hist" id="histbtn" type="button" aria-label="Historial">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+  </button>
   <button class="gear" id="gear" type="button" aria-label="Ajustes">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
   </button>
@@ -266,6 +285,25 @@
   </section>
 </main>
 
+<div class="toast" id="toast" role="status"></div>
+
+<div class="sheet" id="hsheet" role="dialog" aria-label="Historial">
+  <div class="card">
+    <div class="card-h"><h2>Historial</h2><button type="button" id="hs-x" aria-label="Cerrar">×</button></div>
+    <div class="hgrid">
+      <div class="hbox"><b id="h-streak">0</b><small>Racha (días)</small></div>
+      <div class="hbox"><b id="h-best">0</b><small>Mejor racha</small></div>
+      <div class="hbox"><b id="h-today">0</b><small>Hoy (min)</small></div>
+    </div>
+    <h3>Últimos 7 días (minutos)</h3>
+    <div id="hchart"></div>
+    <p class="hline" id="h-tot"></p>
+    <h3>Últimas sesiones</h3>
+    <div id="hlist"></div>
+    <div class="pbtns"><button type="button" class="chip sm" id="hclear">Borrar historial</button></div>
+  </div>
+</div>
+
 <div class="sheet" id="csheet" role="dialog" aria-label="Ritmo propio">
   <div class="card">
     <div class="card-h"><h2>Mi ritmo</h2><button type="button" id="cs-x" aria-label="Cerrar">×</button></div>
@@ -344,7 +382,7 @@
 <script>
 (function () {
   var ctx = null;
-  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [] };
+  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [], log: [] };
   try { var saved = JSON.parse(localStorage.getItem('tempo-settings') || '{}'); for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
   function save() { try { localStorage.setItem('tempo-settings', JSON.stringify(S)); } catch (e) {} }
   function audio() {
@@ -364,6 +402,47 @@
     } catch (e) {}
   }
   function vib(p) { try { if (S.vibrate && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+  // Historial de sesiones y resumen
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function dkey(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+  function dnum(k) { var a = k.split('-'); return Math.round(Date.UTC(+a[0], +a[1] - 1, +a[2]) / 86400000); }
+  function fmtDur(s) {
+    s = Math.round(s);
+    if (s < 60) return s + ' s';
+    if (s < 3600) return Math.round(s / 60) + ' min';
+    return Math.floor(s / 3600) + ' h ' + Math.round((s % 3600) / 60) + ' min';
+  }
+  function stats() {
+    var log = Array.isArray(S.log) ? S.log : [], by = {}, i, k;
+    for (i = 0; i < log.length; i++) { k = dkey(new Date(log[i].t)); by[k] = (by[k] || 0) + log[i].s; }
+    var days = Object.keys(by).sort(), set = {};
+    days.forEach(function (d) { set[dnum(d)] = true; });
+    var today = dnum(dkey(new Date())), n = set[today] ? today : today - 1, streak = 0;
+    while (set[n]) { streak++; n--; }
+    var best = 0, run = 0, prev = null;
+    days.forEach(function (d) { var x = dnum(d); run = (prev !== null && x === prev + 1) ? run + 1 : 1; if (run > best) best = run; prev = x; });
+    var tk = dkey(new Date()), todayN = 0;
+    for (i = 0; i < log.length; i++) if (dkey(new Date(log[i].t)) === tk) todayN++;
+    return { by: by, streak: streak, best: best, todaySecs: by[tk] || 0, todayN: todayN };
+  }
+  function logSession(kind, name, secs, done) {
+    secs = Math.round(secs); if (!(secs >= 5)) return null;
+    if (!Array.isArray(S.log)) S.log = [];
+    S.log.push({ t: new Date().toISOString(), k: kind, n: String(name).slice(0, 30), s: secs, d: done ? 1 : 0 });
+    if (S.log.length > 600) S.log = S.log.slice(-600);
+    save(); return stats();
+  }
+  var toastTimer = null;
+  function toast(title, secs, st) {
+    var el = document.getElementById('toast'); if (!el) return;
+    var l2 = 'Esta sesión: ' + fmtDur(secs);
+    if (st) l2 += ' · Hoy: ' + st.todayN + (st.todayN === 1 ? ' sesión' : ' sesiones') + ' (' + fmtDur(st.todaySecs) + ')' +
+      ' · Racha: ' + st.streak + (st.streak === 1 ? ' día' : ' días');
+    el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = title; el.lastChild.textContent = l2;
+    el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.remove('on'); }, 10000);
+  }
+  document.getElementById('toast').addEventListener('click', function () { this.classList.remove('on'); });
 
   // Guía por voz (síntesis del navegador, en español)
   var voiceTimer = null;
@@ -492,6 +571,7 @@
       clearInterval(timer); running = false; paused = false; remaining = 0;
       elTime.classList.add('done');
       startAlarm(); elGo.textContent = 'Parar alarma';
+      toast('¡Cuenta atrás terminada!', total, logSession('cuenta', 'Cuenta atrás', total, true));
       render();
     }
     function tick() {
@@ -600,7 +680,7 @@
     var sel = 0, rounds = S.rounds, durs = [];
     function findSel() { sel = 0; TECHS.forEach(function (t, i) { if (t.id === S.tech) sel = i; }); }
     findSel();
-    var running = false, phs = [], phIdx = 0, round = 1, phaseEnd = 0, phaseDur = 0, timer = null;
+    var running = false, phs = [], phIdx = 0, round = 1, phaseEnd = 0, phaseDur = 0, timer = null, startedAt = 0;
 
     var $ = function (id) { return document.getElementById(id); };
     var elTechs = $('techs'), elName = $('tname'), elDesc = $('tdesc'), elPat = $('tpattern'),
@@ -809,7 +889,7 @@
       audio();
       phs = curPhases();
       if (!phs.length) return;
-      running = true; phIdx = 0; round = 1; setLocked(true);
+      running = true; phIdx = 0; round = 1; setLocked(true); startedAt = Date.now();
       elGo.textContent = 'Parar';
       elOrb.style.transitionDuration = '0s'; elOrb.style.transform = 'scale(.45)';
       void elOrb.offsetWidth;
@@ -826,12 +906,16 @@
       idleInfo();
     }
     function done() {
+      var el = (Date.now() - startedAt) / 1000;
       stop('Namasté');
       notify('end');
       speak('Sesión completada', 1500);
+      toast('¡Sesión completada!', el, logSession('resp', TECHS[sel].name, el, true));
       elLeft.textContent = 'Sesión completada';
     }
-    elGo.addEventListener('click', function () { running ? stop() : start(); });
+    elGo.addEventListener('click', function () {
+      if (running) { var el = (Date.now() - startedAt) / 1000; if (el >= 20) logSession('resp', TECHS[sel].name, el, false); stop(); } else start();
+    });
     document.addEventListener('roundschange', function () { if (!running) setRounds(S.rounds); });
     buildChips();
     showTech();
@@ -940,6 +1024,7 @@
       elGo.textContent = 'Empezar';
       if (S.iSound) notify('end'); else vibe([200, 100, 200]);
       speak('Sesión terminada', 1500);
+      var tt = total(cur()); toast('¡Sesión terminada!', tt, logSession('int', cur().name, tt, true));
       paint();
     }
     function tick() {
@@ -968,7 +1053,14 @@
       audio(); segEnd = Date.now() + segRem * 1000; running = true; paused = false; wlOn();
       elGo.textContent = 'Pausar'; clearInterval(timer); timer = setInterval(tick, 100); paint();
     }
+    function elapsedSecs() {
+      var e = 0, k, l;
+      for (k = 0; k < idx; k++) e += segs[k].d;
+      l = running ? (segEnd - Date.now()) / 1000 : segRem;
+      return e + Math.max(0, segs[idx].d - l);
+    }
     function reset() {
+      if ((running || paused) && segs[idx]) { var el = elapsedSecs(); if (el >= 20) logSession('int', cur().name, el, false); }
       clearInterval(timer); running = false; paused = false; finished = false; wlOff(); hush(); lock(false);
       elGo.textContent = 'Empezar'; paint();
     }
@@ -1080,6 +1172,52 @@
 
     populate(); paint();
     window.__tempoInt = { build: build, total: total, cur: cur };
+  })();
+  /* ---------- Historial (hoja) ---------- */
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var sh = $('hsheet'), armed = false, KN = { cuenta: 'Cuenta atrás', resp: 'Respiración', int: 'Intervalos' };
+    function chart(by) {
+      var days = [], i, d, mx = 1, W = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+      for (i = 6; i >= 0; i--) { d = new Date(); d.setDate(d.getDate() - i); days.push({ k: dkey(d), w: W[d.getDay()], v: Math.round((by[dkey(d)] || 0) / 60) }); }
+      days.forEach(function (x) { if (x.v > mx) mx = x.v; });
+      var svg = '<svg viewBox="0 0 280 110" role="img" aria-label="Minutos por día">';
+      days.forEach(function (x, j) {
+        var h = Math.round(x.v / mx * 64), cx = j * 40 + 20;
+        svg += '<rect x="' + (cx - 13) + '" y="' + (78 - h) + '" width="26" height="' + Math.max(h, x.v ? 3 : 0) + '" rx="5" fill="currentColor" opacity="' + (j === 6 ? 1 : 0.45) + '"/>';
+        if (x.v) svg += '<text x="' + cx + '" y="' + (72 - h) + '" text-anchor="middle" font-size="11" fill="currentColor">' + x.v + '</text>';
+        svg += '<text x="' + cx + '" y="98" text-anchor="middle" font-size="11" fill="#8a7476">' + x.w + '</text>';
+      });
+      return svg + '</svg>';
+    }
+    function render() {
+      var st = stats(), log = Array.isArray(S.log) ? S.log : [], i, tot = {}, all = 0, week = 0, cut = Date.now() - 7 * 86400000;
+      $('h-streak').textContent = st.streak; $('h-best').textContent = st.best; $('h-today').textContent = Math.round(st.todaySecs / 60);
+      $('hchart').innerHTML = chart(st.by);
+      for (i = 0; i < log.length; i++) { tot[log[i].k] = (tot[log[i].k] || 0) + log[i].s; all += log[i].s; if (new Date(log[i].t).getTime() >= cut) week += log[i].s; }
+      var parts = Object.keys(tot).map(function (k) { return (KN[k] || k) + ' ' + fmtDur(tot[k]); });
+      $('h-tot').textContent = log.length ? ('Semana: ' + fmtDur(week) + ' · Total: ' + fmtDur(all) + (parts.length ? ' (' + parts.join(', ') + ')' : '')) : 'Aún no hay sesiones. Se guardan al terminar una cuenta atrás, una respiración o unos intervalos.';
+      var box = $('hlist'); box.innerHTML = '';
+      log.slice(-10).reverse().forEach(function (e) {
+        var dt = new Date(e.t), row = document.createElement('div'); row.className = 'hrow';
+        var a = document.createElement('div'), b = document.createElement('div');
+        a.textContent = (KN[e.k] || e.k) + ' · ' + e.n;
+        var sm = document.createElement('small');
+        sm.textContent = dt.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) + ', ' + dt.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        a.appendChild(sm);
+        b.textContent = fmtDur(e.s);
+        if (!e.d) { var em = document.createElement('em'); em.textContent = ' parcial'; b.appendChild(em); }
+        row.appendChild(a); row.appendChild(b); box.appendChild(row);
+      });
+      $('hclear').style.display = log.length ? '' : 'none'; $('hclear').textContent = 'Borrar historial'; armed = false;
+    }
+    $('histbtn').addEventListener('click', function () { render(); sh.classList.add('on'); });
+    $('hs-x').addEventListener('click', function () { sh.classList.remove('on'); });
+    sh.addEventListener('click', function (e) { if (e.target === sh) sh.classList.remove('on'); });
+    $('hclear').addEventListener('click', function () {
+      if (!armed) { armed = true; this.textContent = '¿Seguro? Se borra todo'; return; }
+      S.log = []; save(); render();
+    });
   })();
   window.__tempo = { S: S, save: save, notify: notify, stopAlarm: stopAlarm, vib: vib, speak: speak, hush: hush };
 })();
@@ -1197,7 +1335,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v13';
+var VERSION = 'v14';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
