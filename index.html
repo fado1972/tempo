@@ -22,8 +22,9 @@
   header p { margin:6px 0 0; color:var(--muted); font-size:14px; }
   main { flex:1; background:var(--card); border-radius:32px 32px 0 0; padding:28px 24px calc(32px + env(safe-area-inset-bottom));
     display:flex; flex-direction:column; align-items:center; }
-  .tabs { width:100%; border-bottom:1px solid var(--line); display:flex; gap:22px; }
-  .tab { background:none; border:0; border-bottom:2px solid transparent; padding:0 0 12px; font-size:17px;
+  .tabs { width:100%; border-bottom:1px solid var(--line); display:flex; gap:12px; justify-content:space-between; overflow-x:auto; scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab { background:none; border:0; border-bottom:2px solid transparent; padding:0 0 12px; font-size:14.5px; white-space:nowrap; flex:none;
     color:var(--muted); cursor:pointer; margin-bottom:-1px; }
   .tab.on { color:var(--ink); border-bottom-color:var(--ink); }
   .panel { display:none; width:100%; flex-direction:column; align-items:center; flex:1; }
@@ -107,6 +108,9 @@
     padding-bottom:4px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
   .techs::-webkit-scrollbar { display:none; }
   .techs .chip { flex:none; }
+  .mset { width:100%; margin-top:14px; }
+  #p-med.busy .mset { opacity:.4; pointer-events:none; }
+  .mhint { font-size:12px; color:var(--muted); margin:0 0 0 2px; }
   .tname { font-size:22px; margin-top:10px; }
   .tdesc { font-size:13px; line-height:1.35; margin-top:4px; }
   .pattern { margin-top:4px; font-size:13px; }
@@ -202,6 +206,7 @@
     <button class="tab on" data-p="p-timer" role="tab">Cuenta atrás</button>
     <button class="tab" data-p="p-breath" role="tab">Respiración</button>
     <button class="tab" data-p="p-int" role="tab">Intervalos</button>
+    <button class="tab" data-p="p-med" role="tab">Meditar</button>
   </div>
 
   <!-- CUENTA ATRÁS -->
@@ -281,6 +286,45 @@
       <button class="tog" id="ivib" type="button" aria-label="Vibración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8"/></svg></button>
     </div>
     <button class="chip sm irst" id="irst" type="button" style="display:none">Reiniciar</button>
+    <div class="spacer"></div>
+  </section>
+  <!-- MEDITAR -->
+  <section class="panel" id="p-med">
+    <div class="time" id="mtime">10:00</div>
+    <div class="tot" id="mtot"></div>
+    <button class="main-btn" id="mgo">Empezar</button>
+    <button class="chip reset" id="mstop" type="button" style="display:none;margin-top:12px">Terminar</button>
+    <div class="mset">
+      <div class="rrow"><span>Minutos</span>
+        <div class="stepper" id="mstep">
+          <button type="button" data-d="-1" aria-label="Menos">&minus;</button>
+          <input type="number" inputmode="numeric" min="1" max="180" value="10" id="mmin">
+          <button type="button" data-d="1" aria-label="Más">+</button>
+        </div>
+        <div class="mini" id="mchips">
+          <button class="chip xs" data-m="5">5</button>
+          <button class="chip xs" data-m="10">10</button>
+          <button class="chip xs" data-m="20">20</button>
+          <button class="chip xs" data-m="30">30</button>
+        </div>
+      </div>
+      <div class="rrow"><span>Campana cada</span>
+        <div class="stepper" id="estep">
+          <button type="button" data-d="-1" aria-label="Menos">&minus;</button>
+          <input type="number" inputmode="numeric" min="0" max="60" value="0" id="mevery">
+          <button type="button" data-d="1" aria-label="Más">+</button>
+        </div>
+        <span>min</span><span class="mhint">(0 = sin campana intermedia)</span>
+      </div>
+      <div class="rrow"><span>Preparación</span>
+        <div class="mini" id="mprep">
+          <button class="chip xs" data-p="0">Sin</button>
+          <button class="chip xs" data-p="10">10 s</button>
+          <button class="chip xs" data-p="30">30 s</button>
+        </div>
+        <button class="chip xs" id="mstart" type="button">Campana inicial</button>
+      </div>
+    </div>
     <div class="spacer"></div>
   </section>
 </main>
@@ -382,7 +426,7 @@
 <script>
 (function () {
   var ctx = null;
-  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [], log: [] };
+  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [], log: [], mMin: 10, mEvery: 0, mPrep: 0, mStart: true };
   try { var saved = JSON.parse(localStorage.getItem('tempo-settings') || '{}'); for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
   function save() { try { localStorage.setItem('tempo-settings', JSON.stringify(S)); } catch (e) {} }
   function audio() {
@@ -512,8 +556,8 @@
     } catch (e) { return { stop: function () {} }; }
   }
   function notify(kind) {
-    if (S.sound === 'digital') return kind === 'mid' ? digital(1, 2) : kind === 'final' ? digital(30, 4) : kind === 'end' ? digital(2, 4) : digital(1, 4);
-    return kind === 'final' ? bell(12, 2.5) : kind === 'end' ? bell(2, 3) : bell(1, 1);
+    if (S.sound === 'digital') return kind === 'mid' ? digital(1, 2) : kind === 'final' ? digital(30, 4) : kind === 'medend' ? digital(3, 4) : kind === 'end' ? digital(2, 4) : digital(1, 4);
+    return kind === 'final' ? bell(12, 2.5) : kind === 'medend' ? bell(3, 4) : kind === 'end' ? bell(2, 3) : bell(1, 1);
   }
   function startAlarm() {
     stopAlarm();
@@ -1173,10 +1217,99 @@
     populate(); paint();
     window.__tempoInt = { build: build, total: total, cur: cur };
   })();
+  /* ---------- Meditar ---------- */
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var stage = 'idle', running = false, paused = false, rem = 0, endAt = 0, total = 0, nextB = 1, timer = null, ring = null, wlock = null;
+    var elTime = $('mtime'), elTot = $('mtot'), elGo = $('mgo'), elStop = $('mstop'), panel = $('p-med');
+    function clamp(v, a, b) { v = parseInt(v, 10); if (isNaN(v)) v = a; return Math.max(a, Math.min(b, v)); }
+    function fmt(s) {
+      s = Math.max(0, Math.ceil(s));
+      var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+      return h ? h + ':' + p2(m) + ':' + p2(r) : m + ':' + p2(r);
+    }
+    function idle() { return stage === 'idle'; }
+    function left() { return running ? Math.max(0, (endAt - Date.now()) / 1000) : rem; }
+    function wlOn() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wlock = l; l.addEventListener('release', function () { if (wlock === l) wlock = null; }); }, function () {}); } catch (e) {} }
+    function wlOff() { try { if (wlock) { wlock.release(); wlock = null; } } catch (e) {} }
+    function render() {
+      var t = idle() ? S.mMin * 60 : left();
+      elTime.textContent = fmt(t);
+      elTime.style.fontSize = t >= 3600 ? 'clamp(56px,17vw,100px)' : '';
+      elTot.textContent = idle() ? 'Total ' + fmt(S.mMin * 60) + (S.mEvery > 0 ? ' · campana cada ' + S.mEvery + ' min' : '')
+        : stage === 'prep' ? 'Preparación · después ' + fmt(S.mMin * 60) : 'Total ' + fmt(total) + (paused ? ' · en pausa' : '');
+      elGo.textContent = idle() ? 'Empezar' : running ? 'Pausar' : 'Continuar';
+      elStop.style.display = idle() ? 'none' : '';
+      panel.classList.toggle('busy', !idle());
+      document.title = running ? fmt(left()) + ' · Meditar' : 'Cuenta atrás y respiración';
+    }
+    function paintSet() {
+      $('mmin').value = S.mMin; $('mevery').value = S.mEvery;
+      Array.prototype.forEach.call(document.querySelectorAll('#mchips [data-m]'), function (c) { c.classList.toggle('sel', +c.getAttribute('data-m') === S.mMin); });
+      Array.prototype.forEach.call(document.querySelectorAll('#mprep [data-p]'), function (c) { c.classList.toggle('sel', +c.getAttribute('data-p') === S.mPrep); });
+      $('mstart').classList.toggle('sel', !!S.mStart);
+    }
+    function setMin(v) { S.mMin = clamp(v, 1, 180); save(); paintSet(); render(); }
+    function setEvery(v) { S.mEvery = clamp(v, 0, 60); save(); paintSet(); render(); }
+    function runStage(secs) { rem = secs; endAt = Date.now() + secs * 1000; running = true; paused = false; clearInterval(timer); timer = setInterval(tick, 250); }
+    function startMain() {
+      stage = 'main'; total = S.mMin * 60; nextB = 1;
+      if (S.mStart) ring = notify('end');
+      runStage(total); render();
+    }
+    function begin() {
+      audio(); stopAlarm(); wlOn();
+      if (S.mPrep > 0) { stage = 'prep'; runStage(S.mPrep); render(); } else startMain();
+    }
+    function finish() {
+      clearInterval(timer); running = false; paused = false; wlOff();
+      var secs = total;
+      ring = notify('medend');
+      toast('Meditación terminada', secs, logSession('med', 'Meditación', secs, true));
+      stage = 'idle'; rem = 0; render();
+    }
+    function tick() {
+      var l = (endAt - Date.now()) / 1000;
+      if (l <= 0) { if (stage === 'prep') startMain(); else finish(); return; }
+      if (stage === 'main' && S.mEvery > 0) {
+        var el = total - l, at = nextB * S.mEvery * 60;
+        if (el >= at) {
+          while (nextB * S.mEvery * 60 <= el) nextB++;
+          if (at < total - 3) ring = notify('mid');
+        }
+      }
+      render();
+    }
+    function pause() { rem = left(); running = false; paused = true; clearInterval(timer); render(); }
+    function resume() { audio(); runStage(rem); render(); }
+    function stop() {
+      var el = stage === 'main' ? total - left() : 0;
+      clearInterval(timer); running = false; paused = false; wlOff();
+      if (ring && ring.stop) ring.stop(); ring = null;
+      var st = el >= 20 ? logSession('med', 'Meditación', el, false) : null;
+      if (st) toast('Sesión guardada', el, st);
+      stage = 'idle'; rem = 0; render();
+    }
+    elGo.addEventListener('click', function () { if (ring && ring.stop && idle()) { ring.stop(); ring = null; } idle() ? begin() : running ? pause() : resume(); });
+    elStop.addEventListener('click', stop);
+    $('mstep').addEventListener('click', function (e) { var d = e.target.getAttribute && e.target.getAttribute('data-d'); if (d) setMin(S.mMin + +d); });
+    $('mmin').addEventListener('change', function () { setMin(this.value); });
+    $('mchips').addEventListener('click', function (e) { var m = e.target.getAttribute && e.target.getAttribute('data-m'); if (m) setMin(m); });
+    $('estep').addEventListener('click', function (e) { var d = e.target.getAttribute && e.target.getAttribute('data-d'); if (d) setEvery(S.mEvery + +d); });
+    $('mevery').addEventListener('change', function () { setEvery(this.value); });
+    $('mprep').addEventListener('click', function (e) { var p = e.target.getAttribute && e.target.getAttribute('data-p'); if (p !== null && p !== undefined) { S.mPrep = clamp(p, 0, 120); save(); paintSet(); } });
+    $('mstart').addEventListener('click', function () { S.mStart = !S.mStart; save(); paintSet(); if (S.mStart) notify('mid'); });
+    document.addEventListener('visibilitychange', function () {
+      if (running) { tick(); if (!document.hidden && !wlock) wlOn(); }
+    });
+    S.mMin = clamp(S.mMin, 1, 180); S.mEvery = clamp(S.mEvery, 0, 60);
+    paintSet(); render();
+  })();
+
   /* ---------- Historial (hoja) ---------- */
   (function () {
     var $ = function (id) { return document.getElementById(id); };
-    var sh = $('hsheet'), armed = false, KN = { cuenta: 'Cuenta atrás', resp: 'Respiración', int: 'Intervalos' };
+    var sh = $('hsheet'), armed = false, KN = { cuenta: 'Cuenta atrás', resp: 'Respiración', int: 'Intervalos', med: 'Meditación' };
     function chart(by) {
       var days = [], i, d, mx = 1, W = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
       for (i = 6; i >= 0; i--) { d = new Date(); d.setDate(d.getDate() - i); days.push({ k: dkey(d), w: W[d.getDay()], v: Math.round((by[dkey(d)] || 0) / 60) }); }
@@ -1196,7 +1329,7 @@
       $('hchart').innerHTML = chart(st.by);
       for (i = 0; i < log.length; i++) { tot[log[i].k] = (tot[log[i].k] || 0) + log[i].s; all += log[i].s; if (new Date(log[i].t).getTime() >= cut) week += log[i].s; }
       var parts = Object.keys(tot).map(function (k) { return (KN[k] || k) + ' ' + fmtDur(tot[k]); });
-      $('h-tot').textContent = log.length ? ('Semana: ' + fmtDur(week) + ' · Total: ' + fmtDur(all) + (parts.length ? ' (' + parts.join(', ') + ')' : '')) : 'Aún no hay sesiones. Se guardan al terminar una cuenta atrás, una respiración o unos intervalos.';
+      $('h-tot').textContent = log.length ? ('Semana: ' + fmtDur(week) + ' · Total: ' + fmtDur(all) + (parts.length ? ' (' + parts.join(', ') + ')' : '')) : 'Aún no hay sesiones. Se guardan al terminar una cuenta atrás, una respiración, unos intervalos o una meditación.';
       var box = $('hlist'); box.innerHTML = '';
       log.slice(-10).reverse().forEach(function (e) {
         var dt = new Date(e.t), row = document.createElement('div'); row.className = 'hrow';
@@ -1335,7 +1468,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v14';
+var VERSION = 'v15';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
