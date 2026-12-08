@@ -109,7 +109,19 @@
   .techs::-webkit-scrollbar { display:none; }
   .techs .chip { flex:none; }
   .mset { width:100%; margin-top:14px; }
-  #p-med.busy .mset { opacity:.4; pointer-events:none; }
+  /* Meditar: compacto en reposo para que quepa todo; en sesión se ocultan los ajustes y reloj y botón crecen */
+  #p-med .time { font-size:clamp(60px,18vw,84px); margin:8px 0 0; letter-spacing:-1px; }
+  #p-med .tot { margin-bottom:12px; }
+  #p-med .main-btn { height:50px; font-size:20px; }
+  #p-med .rrow { margin-top:6px; gap:6px; }
+  #p-med .chip.xs { height:34px; min-width:36px; padding:0 9px; font-size:14px; }
+  #p-med .stepper button { width:34px; height:34px; }
+  #p-med .stepper input { height:34px; width:44px; font-size:17px; }
+  #p-med .mset { margin-top:8px; }
+  #p-med.busy .mset { display:none; }
+  #p-med.busy .time { font-size:clamp(88px,26vw,150px); margin-top:56px; }
+  #p-med.busy .tot { margin-bottom:30px; }
+  #p-med.busy .main-btn { height:62px; font-size:22px; }
   .mhint { font-size:12px; color:var(--muted); margin:0 0 0 2px; }
   .tname { font-size:22px; margin-top:10px; }
   .tdesc { font-size:13px; line-height:1.35; margin-top:4px; }
@@ -314,13 +326,14 @@
           <input type="number" inputmode="numeric" min="0" max="60" value="0" id="mevery">
           <button type="button" data-d="1" aria-label="Más">+</button>
         </div>
-        <span>min</span><span class="mhint">(0 = sin campana intermedia)</span>
+        <span>min (0 = no)</span>
       </div>
       <div class="rrow"><span>Sonido</span>
         <div class="mini" id="msnd">
           <button class="chip xs" data-s="gong">Gong</button>
           <button class="chip xs" data-s="bell">Campana</button>
         </div>
+        <button class="chip xs" id="mstart" type="button">Al empezar</button>
       </div>
       <div class="rrow"><span>Fondo</span>
         <div class="mini" id="mamb" style="flex-wrap:wrap;justify-content:center">
@@ -331,14 +344,13 @@
           <button class="chip xs" data-a="wind">Viento</button>
         </div>
       </div>
-      <div class="rrow"><span>Volumen del fondo</span><input type="range" id="mambvol" min="0.1" max="1" step="0.05" style="width:42%;accent-color:var(--ink)"></div>
+      <div class="rrow"><span>Volumen</span><input type="range" id="mambvol" min="0.1" max="1" step="0.05" style="width:42%;accent-color:var(--ink)"></div>
       <div class="rrow"><span>Preparación</span>
         <div class="mini" id="mprep">
           <button class="chip xs" data-p="0">Sin</button>
           <button class="chip xs" data-p="10">10 s</button>
           <button class="chip xs" data-p="30">30 s</button>
         </div>
-        <button class="chip xs" id="mstart" type="button">Campana inicial</button>
       </div>
     </div>
     <div class="spacer"></div>
@@ -1565,7 +1577,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v16';
+var VERSION = 'v17';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
