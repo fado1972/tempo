@@ -316,6 +316,22 @@
         </div>
         <span>min</span><span class="mhint">(0 = sin campana intermedia)</span>
       </div>
+      <div class="rrow"><span>Sonido</span>
+        <div class="mini" id="msnd">
+          <button class="chip xs" data-s="gong">Gong</button>
+          <button class="chip xs" data-s="bell">Campana</button>
+        </div>
+      </div>
+      <div class="rrow"><span>Fondo</span>
+        <div class="mini" id="mamb" style="flex-wrap:wrap;justify-content:center">
+          <button class="chip xs" data-a="none">Sin</button>
+          <button class="chip xs" data-a="rain">Lluvia</button>
+          <button class="chip xs" data-a="river">Río</button>
+          <button class="chip xs" data-a="waves">Olas</button>
+          <button class="chip xs" data-a="wind">Viento</button>
+        </div>
+      </div>
+      <div class="rrow"><span>Volumen del fondo</span><input type="range" id="mambvol" min="0.1" max="1" step="0.05" style="width:42%;accent-color:var(--ink)"></div>
       <div class="rrow"><span>Preparación</span>
         <div class="mini" id="mprep">
           <button class="chip xs" data-p="0">Sin</button>
@@ -426,7 +442,7 @@
 <script>
 (function () {
   var ctx = null;
-  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [], log: [], mMin: 10, mEvery: 0, mPrep: 0, mStart: true };
+  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [], log: [], mMin: 10, mEvery: 0, mPrep: 0, mStart: true, mSnd: 'gong', mAmb: 'none', mAmbVol: 0.5 };
   try { var saved = JSON.parse(localStorage.getItem('tempo-settings') || '{}'); for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
   function save() { try { localStorage.setItem('tempo-settings', JSON.stringify(S)); } catch (e) {} }
   function audio() {
@@ -550,6 +566,28 @@
           o.connect(g); g.connect(master); o.start(t); o.stop(t + d + 0.05);
         }
         pat.push(300, Math.max(100, Math.round(gap * 1000) - 300));
+      }
+      vib(pat);
+      return { stop: function () { try { master.gain.cancelScheduledValues(0); master.gain.value = 0; } catch (e) {} vib(0); } };
+    } catch (e) { return { stop: function () {} }; }
+  }
+  // Gong sintetizado: parciales graves inarmónicos por pares ligeramente desafinados (batido), ataque suave y cola larga
+  function gong(strikes, gap) {
+    try {
+      audio();
+      var master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+      var parts = [[1, .6], [1.5, .5], [2.02, 1], [2.76, .7], [3.37, .5], [4.5, .3], [6.1, .18]], t0 = ctx.currentTime + 0.05, pat = [], n, i, j;
+      for (n = 0; n < strikes; n++) {
+        var t = t0 + n * gap;
+        for (i = 0; i < parts.length; i++) for (j = 0; j < 2; j++) {
+          var o = ctx.createOscillator(), g = ctx.createGain(), d = 9 / (1 + i * 0.55);
+          o.type = 'sine'; o.frequency.value = 150 * parts[i][0] + j * (0.9 + i * 0.35);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.17 * parts[i][1] * S.volume, t + 0.05);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+          o.connect(g); g.connect(master); o.start(t); o.stop(t + d + 0.05);
+        }
+        pat.push(400, Math.max(100, Math.round(gap * 1000) - 400));
       }
       vib(pat);
       return { stop: function () { try { master.gain.cancelScheduledValues(0); master.gain.value = 0; } catch (e) {} vib(0); } };
@@ -1223,6 +1261,56 @@
     var stage = 'idle', running = false, paused = false, rem = 0, endAt = 0, total = 0, nextB = 1, timer = null, ring = null, wlock = null;
     var elTime = $('mtime'), elTot = $('mtot'), elGo = $('mgo'), elStop = $('mstop'), panel = $('p-med');
     function clamp(v, a, b) { v = parseInt(v, 10); if (isNaN(v)) v = a; return Math.max(a, Math.min(b, v)); }
+    // Campanas de la meditación: gong o campana según la elección propia de esta pestaña
+    function mn(kind) {
+      if (S.mSnd === 'bell') return kind === 'medend' ? bell(3, 4) : kind === 'end' ? bell(2, 3) : bell(1, 1);
+      return kind === 'medend' ? gong(3, 7) : kind === 'end' ? gong(1, 1) : gong(1, 1);
+    }
+    // Sonido de fondo sintetizado (ruido filtrado + modulación lenta); sin archivos, funciona sin conexión
+    var amb = null, ambTimer = null, noiseBuf = null, prevTimer = null;
+    function noise() {
+      if (noiseBuf) return noiseBuf;
+      var len = ctx.sampleRate * 6, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0), b0 = 0, b1 = 0, b2 = 0, i, w;
+      for (i = 0; i < len; i++) { w = Math.random() * 2 - 1; b0 = .99765 * b0 + w * .099; b1 = .963 * b1 + w * .2965; b2 = .57 * b2 + w * 1.05; d[i] = (b0 + b1 + b2 + w * .1848) * .22; }
+      return (noiseBuf = b);
+    }
+    function lfo(freq, depth, param) { var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = freq; g.gain.value = depth; o.connect(g); g.connect(param); o.start(); return o; }
+    function blip(f0, f1, dur, vol, out) {
+      var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+    }
+    function ambStop(fade) {
+      clearTimeout(ambTimer); ambTimer = null;
+      var a = amb; amb = null; if (!a) return;
+      try { a.out.gain.cancelScheduledValues(ctx.currentTime); a.out.gain.setValueAtTime(a.out.gain.value, ctx.currentTime); a.out.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + (fade || 0.5)); } catch (e) {}
+      setTimeout(function () { try { a.src.stop(); a.oscs.forEach(function (o) { o.stop(); }); a.out.disconnect(); } catch (e) {} }, (fade || 0.5) * 1000 + 100);
+    }
+    function ambVol() { return 0.15 + S.mAmbVol * 0.85; }
+    function ambStart() {
+      ambStop(0.2);
+      if (S.mAmb === 'none') return;
+      try {
+        audio();
+        var out = ctx.createGain(), src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), mod = ctx.createGain(), oscs = [], k = S.mAmb;
+        out.gain.value = 0.0001; out.gain.linearRampToValueAtTime(ambVol(), ctx.currentTime + 2.5); out.connect(ctx.destination);
+        src.buffer = noise(); src.loop = true; mod.gain.value = 1;
+        if (k === 'rain') { f.type = 'highpass'; f.frequency.value = 500; f2.type = 'lowpass'; f2.frequency.value = 7500; mod.gain.value = 0.9; }
+        else if (k === 'river') { f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 0.6; f2.type = 'lowpass'; f2.frequency.value = 3200; mod.gain.value = 1.4; oscs.push(lfo(0.17, 260, f.frequency), lfo(0.5, 0.18, mod.gain)); }
+        else if (k === 'waves') { f.type = 'lowpass'; f.frequency.value = 1000; f.Q.value = 0.3; f2.type = 'lowpass'; f2.frequency.value = 2600; mod.gain.value = 0.55; oscs.push(lfo(0.1, 700, f.frequency), lfo(0.1, 0.5, mod.gain)); }
+        else { f.type = 'bandpass'; f.frequency.value = 550; f.Q.value = 1.4; f2.type = 'lowpass'; f2.frequency.value = 2200; mod.gain.value = 1.2; oscs.push(lfo(0.06, 300, f.frequency), lfo(0.04, 0.5, mod.gain)); }
+        src.connect(f); f.connect(f2); f2.connect(mod); mod.connect(out); src.start(0);
+        amb = { out: out, src: src, oscs: oscs, kind: k };
+        // gotas / burbujeos ocasionales
+        (function drops() {
+          if (!amb || amb.out !== out) return;
+          if (k === 'rain') blip(1800 + Math.random() * 2800, 900, 0.04, 0.03 * ambVol(), out);
+          else if (k === 'river') { var f0 = 300 + Math.random() * 500; blip(f0, f0 * 1.9, 0.09, 0.04 * ambVol(), out); }
+          ambTimer = setTimeout(drops, k === 'rain' ? 60 + Math.random() * 220 : 250 + Math.random() * 700);
+        })();
+      } catch (e) {}
+    }
     function fmt(s) {
       s = Math.max(0, Math.ceil(s));
       var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
@@ -1248,23 +1336,27 @@
       Array.prototype.forEach.call(document.querySelectorAll('#mchips [data-m]'), function (c) { c.classList.toggle('sel', +c.getAttribute('data-m') === S.mMin); });
       Array.prototype.forEach.call(document.querySelectorAll('#mprep [data-p]'), function (c) { c.classList.toggle('sel', +c.getAttribute('data-p') === S.mPrep); });
       $('mstart').classList.toggle('sel', !!S.mStart);
+      Array.prototype.forEach.call(document.querySelectorAll('#msnd [data-s]'), function (c) { c.classList.toggle('sel', c.getAttribute('data-s') === S.mSnd); });
+      Array.prototype.forEach.call(document.querySelectorAll('#mamb [data-a]'), function (c) { c.classList.toggle('sel', c.getAttribute('data-a') === S.mAmb); });
+      $('mambvol').value = S.mAmbVol;
     }
+    function preview() { clearTimeout(prevTimer); if (!idle()) return; if (S.mAmb === 'none') { ambStop(0.5); return; } ambStart(); prevTimer = setTimeout(function () { if (idle()) ambStop(1.5); }, 6000); }
     function setMin(v) { S.mMin = clamp(v, 1, 180); save(); paintSet(); render(); }
     function setEvery(v) { S.mEvery = clamp(v, 0, 60); save(); paintSet(); render(); }
     function runStage(secs) { rem = secs; endAt = Date.now() + secs * 1000; running = true; paused = false; clearInterval(timer); timer = setInterval(tick, 250); }
     function startMain() {
       stage = 'main'; total = S.mMin * 60; nextB = 1;
-      if (S.mStart) ring = notify('end');
+      if (S.mStart) ring = mn('end');
       runStage(total); render();
     }
     function begin() {
-      audio(); stopAlarm(); wlOn();
+      audio(); stopAlarm(); wlOn(); clearTimeout(prevTimer); ambStart();
       if (S.mPrep > 0) { stage = 'prep'; runStage(S.mPrep); render(); } else startMain();
     }
     function finish() {
       clearInterval(timer); running = false; paused = false; wlOff();
       var secs = total;
-      ring = notify('medend');
+      ambStop(4); ring = mn('medend');
       toast('Meditación terminada', secs, logSession('med', 'Meditación', secs, true));
       stage = 'idle'; rem = 0; render();
     }
@@ -1275,16 +1367,16 @@
         var el = total - l, at = nextB * S.mEvery * 60;
         if (el >= at) {
           while (nextB * S.mEvery * 60 <= el) nextB++;
-          if (at < total - 3) ring = notify('mid');
+          if (at < total - 3) ring = mn('mid');
         }
       }
       render();
     }
-    function pause() { rem = left(); running = false; paused = true; clearInterval(timer); render(); }
-    function resume() { audio(); runStage(rem); render(); }
+    function pause() { rem = left(); running = false; paused = true; clearInterval(timer); ambStop(0.8); render(); }
+    function resume() { audio(); runStage(rem); ambStart(); render(); }
     function stop() {
       var el = stage === 'main' ? total - left() : 0;
-      clearInterval(timer); running = false; paused = false; wlOff();
+      clearInterval(timer); running = false; paused = false; wlOff(); ambStop(1);
       if (ring && ring.stop) ring.stop(); ring = null;
       var st = el >= 20 ? logSession('med', 'Meditación', el, false) : null;
       if (st) toast('Sesión guardada', el, st);
@@ -1298,10 +1390,15 @@
     $('estep').addEventListener('click', function (e) { var d = e.target.getAttribute && e.target.getAttribute('data-d'); if (d) setEvery(S.mEvery + +d); });
     $('mevery').addEventListener('change', function () { setEvery(this.value); });
     $('mprep').addEventListener('click', function (e) { var p = e.target.getAttribute && e.target.getAttribute('data-p'); if (p !== null && p !== undefined) { S.mPrep = clamp(p, 0, 120); save(); paintSet(); } });
-    $('mstart').addEventListener('click', function () { S.mStart = !S.mStart; save(); paintSet(); if (S.mStart) notify('mid'); });
+    $('msnd').addEventListener('click', function (e) { var v = e.target.getAttribute && e.target.getAttribute('data-s'); if (v) { S.mSnd = v; save(); paintSet(); if (ring && ring.stop) ring.stop(); ring = mn('mid'); } });
+    $('mamb').addEventListener('click', function (e) { var v = e.target.getAttribute && e.target.getAttribute('data-a'); if (v) { S.mAmb = v; save(); paintSet(); preview(); } });
+    $('mambvol').addEventListener('input', function () { S.mAmbVol = parseFloat(this.value); save(); if (amb) try { amb.out.gain.cancelScheduledValues(ctx.currentTime); amb.out.gain.value = ambVol(); } catch (e) {} });
+    $('mambvol').addEventListener('change', function () { if (idle()) preview(); });
+    $('mstart').addEventListener('click', function () { S.mStart = !S.mStart; save(); paintSet(); if (S.mStart) mn('mid'); });
     document.addEventListener('visibilitychange', function () {
       if (running) { tick(); if (!document.hidden && !wlock) wlOn(); }
     });
+    if (S.mSnd !== 'bell') S.mSnd = 'gong'; if (['none','rain','river','waves','wind'].indexOf(S.mAmb) < 0) S.mAmb = 'none'; S.mAmbVol = Math.max(0.1, Math.min(1, +S.mAmbVol || 0.5));
     S.mMin = clamp(S.mMin, 1, 180); S.mEvery = clamp(S.mEvery, 0, 60);
     paintSet(); render();
   })();
@@ -1468,7 +1565,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v15';
+var VERSION = 'v16';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {

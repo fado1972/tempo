@@ -1,4 +1,4 @@
-const CACHE = 'tempo-v15';
+const CACHE = 'tempo-v16';
 const FILES = ['./', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png'];
 
