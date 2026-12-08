@@ -150,6 +150,8 @@
   .orow button { flex:none; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:transparent; color:var(--ink); font-size:20px; cursor:pointer; padding:0; }
   .orow button:active { background:var(--soft); }
   .orow button:disabled { opacity:.3; }
+  .orow input { flex:none; width:24px; height:24px; accent-color:var(--ink); }
+  .orow.off span { color:var(--muted); text-decoration:line-through; }
   .mhint2 { font-size:13px; color:var(--muted); text-align:center; }
   #mchips { gap:10px; }
   #mchips .chip { min-width:58px; height:46px; padding:0 12px; font-size:17px; }
@@ -461,14 +463,15 @@
         <button type="button" data-d="1" aria-label="Más">+</button>
       </div>
     </div>
-    <div class="rrow"><span>Orden de las técnicas</span><button class="chip sm" id="bord" type="button">Ordenar</button></div>
+    <div class="rrow"><span>Técnicas (orden y visibles)</span><button class="chip sm" id="bord" type="button">Editar</button></div>
   </div>
 </div>
-<div class="sheet" id="osheet" role="dialog" aria-label="Ordenar técnicas">
+<div class="sheet" id="osheet" role="dialog" aria-label="Técnicas">
   <div class="card">
-    <div class="card-h"><h2>Ordenar técnicas</h2><button type="button" id="os-x" aria-label="Cerrar">×</button></div>
+    <div class="card-h"><h2>Técnicas</h2><button type="button" id="os-x" aria-label="Cerrar">×</button></div>
+    <p class="mhint2" style="text-align:left;margin:0 0 4px">Marca las técnicas que quieres ver en el menú y ordénalas con las flechas.</p>
     <div id="olist"></div>
-    <div class="pbtns"><button type="button" class="chip sm" id="oreset">Orden original</button></div>
+    <div class="pbtns"><button type="button" class="chip sm" id="oreset">Restablecer</button></div>
   </div>
 </div>
 <div class="sheet" id="csheet" role="dialog" aria-label="Ritmo propio">
@@ -549,7 +552,7 @@
 <script>
 (function () {
   var ctx = null;
-  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [], log: [], mMin: 10, mEvery: 0, mPrep: 0, mStart: true, mSnd: 'gong', mAmb: 'none', mAmbVol: 0.5, holds: [], hGoal: 0, theme: 'auto', techOrder: [] };
+  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [], log: [], mMin: 10, mEvery: 0, mPrep: 0, mStart: true, mSnd: 'gong', mAmb: 'none', mAmbVol: 0.5, holds: [], hGoal: 0, theme: 'auto', techOrder: [], techHidden: [] };
   try { var saved = JSON.parse(localStorage.getItem('tempo-settings') || '{}'); for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
   function save() { try { localStorage.setItem('tempo-settings', JSON.stringify(S)); } catch (e) {} }
   function audio() {
@@ -873,7 +876,11 @@
     }
     refreshTechs();
     var sel = 0, rounds = S.rounds, durs = [];
-    function findSel() { sel = 0; TECHS.forEach(function (t, i) { if (t.id === S.tech) sel = i; }); }
+    function isHid(id) { return Array.isArray(S.techHidden) && S.techHidden.indexOf(id) >= 0; }
+    function findSel() {
+      sel = 0; TECHS.forEach(function (t, i) { if (t.id === S.tech) sel = i; });
+      if (isHid(TECHS[sel].id)) { for (var i = 0; i < TECHS.length; i++) if (!isHid(TECHS[i].id)) { sel = i; S.tech = TECHS[i].id; break; } }
+    }
     findSel();
     var running = false, phs = [], phIdx = 0, round = 1, phaseEnd = 0, phaseDur = 0, timer = null, startedAt = 0;
 
@@ -909,7 +916,9 @@
     function buildChips() {
       elTechs.innerHTML = '';
       TECHS.forEach(function (t, i) {
+        if (isHid(t.id)) return;
         var b = document.createElement('button');
+        b.setAttribute('data-i', i);
         b.className = 'chip sm' + (i === sel ? ' sel' : '');
         b.textContent = t.name;
         b.addEventListener('click', function () {
@@ -986,7 +995,7 @@
       var t = TECHS[sel];
       var sv = S.dur && S.dur[t.id];
       durs = (sv && sv.length === t.ph.length) ? sv.slice() : t.ph.map(function (p) { return p[1]; });
-      Array.prototype.forEach.call(elTechs.children, function (c, i) { c.classList.toggle('sel', i === sel); });
+      Array.prototype.forEach.call(elTechs.children, function (c) { c.classList.toggle('sel', c.getAttribute('data-i') === String(sel)); });
       elName.textContent = t.name; $('tsub').textContent = t.sub; $('isn').textContent = t.name;
       $('tcue').textContent = t.cue ? 'Pista: ' + t.cue(1) : '';
       elDesc.textContent = t.desc;
@@ -1059,9 +1068,16 @@
       var box = $('olist'); box.innerHTML = '';
       TECHS.forEach(function (t, i) {
         var row = document.createElement('div'); row.className = 'orow';
-        row.innerHTML = '<span></span><button type="button" aria-label="Subir">↑</button><button type="button" aria-label="Bajar">↓</button>';
-        row.firstChild.textContent = t.name;
-        var up = row.children[1], dn = row.children[2];
+        row.innerHTML = '<input type="checkbox" aria-label="Mostrar en el menú"><span></span><button type="button" aria-label="Subir">↑</button><button type="button" aria-label="Bajar">↓</button>';
+        row.children[1].textContent = t.name;
+        var cb = row.children[0], up = row.children[2], dn = row.children[3], nVis = TECHS.filter(function (x) { return !isHid(x.id); }).length;
+        cb.checked = !isHid(t.id); row.classList.toggle('off', !cb.checked);
+        cb.disabled = cb.checked && nVis <= 1;
+        cb.addEventListener('change', function () {
+          var h = Array.isArray(S.techHidden) ? S.techHidden.filter(function (x) { return x !== t.id; }) : [];
+          if (!cb.checked) h.push(t.id);
+          S.techHidden = h; save(); findSel(); buildChips(); showTech(); paintOrder();
+        });
         up.disabled = i === 0; dn.disabled = i === TECHS.length - 1;
         function mv(d) { var j = i + d, x = TECHS[i]; TECHS[i] = TECHS[j]; TECHS[j] = x; saveOrder(); findSel(); buildChips(); paintOrder(); }
         up.addEventListener('click', function () { mv(-1); }); dn.addEventListener('click', function () { mv(1); });
@@ -1071,7 +1087,7 @@
     $('bord').addEventListener('click', function () { $('bsheet').classList.remove('on'); paintOrder(); osh.classList.add('on'); });
     $('os-x').addEventListener('click', function () { osh.classList.remove('on'); });
     osh.addEventListener('click', function (e) { if (e.target === osh) osh.classList.remove('on'); });
-    $('oreset').addEventListener('click', function () { S.techOrder = []; save(); refreshTechs(); findSel(); buildChips(); paintOrder(); });
+    $('oreset').addEventListener('click', function () { S.techOrder = []; S.techHidden = []; save(); refreshTechs(); findSel(); buildChips(); paintOrder(); });
     var bsh = $('bsheet');
     $('bcfg').addEventListener('click', function () { if (!running) { $('bsh-t').textContent = TECHS[sel].name; bsh.classList.add('on'); } });
     $('bs-x').addEventListener('click', function () { bsh.classList.remove('on'); });
@@ -1831,7 +1847,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v25';
+var VERSION = 'v26';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
