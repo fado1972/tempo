@@ -2007,7 +2007,20 @@
       { n: 'Estiramiento de hombros en pared', d: 'Mejora la movilidad torácica y alivia cuello y hombros', s: 60, l: 0, i: 'img/hombros-pared.webp' },
       { n: 'Postura del niño', d: 'Descomprime suavemente la columna', s: 60, l: 0, i: 'img/nino2.webp' },
       { n: 'Puente de glúteos', d: 'Activa los glúteos y reduce la presión lumbar', s: 60, l: 0, i: 'img/puente-gluteos.webp' },
-      { n: 'Estiramiento isquiotibial con correa', d: 'Estira suavemente los isquiotibiales', s: 60, l: 1, i: 'img/isquios-correa.webp' }] }];
+      { n: 'Estiramiento isquiotibial con correa', d: 'Estira suavemente los isquiotibiales', s: 60, l: 1, i: 'img/isquios-correa.webp' }] },
+    { id: 'movi12', name: 'Movilidad de cuerpo completo', ex: [
+      { n: 'Rotación sentada', d: 'Gira la columna con calma, sin forzar', s: 30, l: 1, i: 'img/rotacion.webp' },
+      { n: 'Mariposa', d: 'Abre caderas y muslos internos', s: 45, l: 0, i: 'img/mariposa2.webp' },
+      { n: 'Perro mirando hacia arriba', d: 'Abre el pecho y extiende la columna', s: 30, l: 0, i: 'img/perro-arriba.webp' },
+      { n: 'Postura de la paloma', d: 'Abre la cadera y el glúteo', s: 45, l: 1, i: 'img/paloma.webp' },
+      { n: 'Sentadilla profunda', d: 'Caderas y tobillos; codos empujan las rodillas', s: 60, l: 0, i: 'img/sentadilla.webp' },
+      { n: 'Postura del niño', d: 'Descomprime espalda y caderas', s: 45, l: 0, i: 'img/nino3.webp' },
+      { n: 'Zancada baja', d: 'Abre el flexor de la cadera', s: 30, l: 1, i: 'img/zancada-baja.webp' },
+      { n: 'Perro mirando hacia abajo', d: 'Estira cadena posterior y hombros', s: 45, l: 0, i: 'img/perro-abajo.webp' },
+      { n: 'Estiramiento de isquiotibiales', d: 'Espalda larga, sin redondearla', s: 30, l: 1, i: 'img/isquios.webp' },
+      { n: 'Postura del lagarto', d: 'Abre cadera e ingle en zancada baja', s: 30, l: 1, i: 'img/lagarto.webp' },
+      { n: 'Zancada con brazos elevados', d: 'Cadera y todo el frente del cuerpo', s: 30, l: 1, i: 'img/zancada-brazos.webp' },
+      { n: 'Postura del camello', d: 'Extensión de columna; sal despacio', s: 30, l: 0, i: 'img/camello.webp' }] }];
     if (!Array.isArray(S.stSeeded)) S.stSeeded = [];
     SEEDS.forEach(function (sd) {
       if (S.stSeeded.indexOf(sd.id) >= 0) return;
@@ -2198,7 +2211,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v29';
+var VERSION = 'v30';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
