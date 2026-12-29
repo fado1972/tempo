@@ -152,6 +152,30 @@
   .orow button:disabled { opacity:.3; }
   .orow input { flex:none; width:24px; height:24px; accent-color:var(--ink); }
   .orow.off span { color:var(--muted); text-decoration:line-through; }
+  .stbox { width:100%; display:flex; flex-direction:column; align-items:center; }
+  .stlab { margin-top:16px; font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted); }
+  .stname { margin:6px 0 0; font:500 30px Georgia,"Times New Roman",serif; text-align:center; line-height:1.15; }
+  .stdesc { margin:6px 0 0; color:var(--muted); font-size:15px; text-align:center; min-height:20px; }
+  .stside { margin-top:10px; min-height:30px; padding:4px 16px; border-radius:999px; font-size:15px; font-weight:600; }
+  #stRun .time { font-size:clamp(84px,25vw,130px); margin:6px 0 0; }
+  .stbar { width:80%; max-width:320px; height:6px; border-radius:3px; background:var(--soft); margin-top:6px; overflow:hidden; }
+  .stbar i { display:block; height:100%; width:0; background:currentColor; border-radius:3px; }
+  #stList { width:100%; max-width:380px; margin-top:6px; }
+  .strow { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:11px 2px; border-bottom:1px solid var(--line); font-size:17px; }
+  .strow small { color:var(--muted); font-size:13px; margin-left:6px; }
+  .strow b { font-weight:400; font-variant-numeric:tabular-nums; color:var(--muted); white-space:nowrap; }
+  .exr { padding:12px 0; border-bottom:1px solid var(--line); }
+  .exr .r1, .exr .r3 { display:flex; align-items:center; gap:8px; }
+  .exr .r1 input { flex:1; width:auto; min-width:0; }
+  .exr .r1 { gap:6px; }
+  .exr .r2 input { width:100%; margin-top:8px; border:0; border-radius:12px; height:38px; background:var(--soft); color:var(--ink); font-size:14px; padding:0 12px; }
+  .exr .r3 { margin-top:8px; gap:10px; }
+  .exr .r3 label { margin-left:auto; white-space:nowrap; }
+  .exr .r3 label { display:flex; align-items:center; gap:6px; font-size:14px; }
+  .exr .r3 label input { width:20px; height:20px; accent-color:var(--ink); }
+  .exr .sm2 { flex:none; width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:transparent; color:var(--ink); font-size:18px; cursor:pointer; padding:0; }
+  .exr .sm2:disabled { opacity:.3; }
+  .exr .stepper button { width:36px; height:36px; } .exr .stepper input { height:36px; width:52px; }
   .mhint2 { font-size:13px; color:var(--muted); text-align:center; }
   #mchips { gap:10px; }
   #mchips .chip { min-width:58px; height:46px; padding:0 12px; font-size:17px; }
@@ -257,11 +281,12 @@
 </header>
 <main>
   <div class="tabs" role="tablist">
-    <button class="tab on" data-p="p-timer" role="tab">Cuenta atrás</button>
-    <button class="tab" data-p="p-breath" role="tab">Respiración</button>
+    <button class="tab on" data-p="p-timer" role="tab">Cuenta</button>
+    <button class="tab" data-p="p-breath" role="tab">Respirar</button>
     <button class="tab" data-p="p-int" role="tab">Intervalos</button>
     <button class="tab" data-p="p-med" role="tab">Meditar</button>
     <button class="tab" data-p="p-hold" role="tab">Retén</button>
+    <button class="tab" data-p="p-str" role="tab">Estirar</button>
   </div>
 
   <!-- CUENTA ATRÁS -->
@@ -378,6 +403,38 @@
     <button class="chip reset" id="retClr" type="button" style="margin-top:14px;display:none">Borrar marcas</button>
     <div class="spacer"></div>
   </section>
+  <!-- ESTIRAR -->
+  <section class="panel" id="p-str">
+    <div class="ipre">
+      <div class="isel"><select id="stSel" aria-label="Tabla"></select></div>
+      <button class="chip xs" id="stEdit" type="button" aria-label="Editar tabla">&#9998;</button>
+      <button class="chip xs" id="stNew" type="button" aria-label="Nueva o importar tabla">+</button>
+    </div>
+    <div id="stIdle" class="stbox">
+      <div class="tot" id="stTot" style="margin:14px 0 4px"></div>
+      <div id="stList"></div>
+    </div>
+    <div id="stRun" class="stbox" style="display:none">
+      <div class="stlab" id="stLab"></div>
+      <h2 class="stname" id="stName"></h2>
+      <p class="stdesc" id="stDesc"></p>
+      <div class="stside" id="stSide"></div>
+      <div class="time" id="stTime">1:00</div>
+      <div class="stbar"><i id="stBar"></i></div>
+      <div class="tot" id="stNext" style="margin:12px 0 0"></div>
+    </div>
+    <div class="ibar" style="margin-top:20px">
+      <button class="tog" id="stPrev" type="button" aria-label="Ejercicio anterior"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="main-btn" id="stGo" type="button">Empezar</button>
+      <button class="tog" id="stNextB" type="button" aria-label="Ejercicio siguiente"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+    <div class="mini" id="stOpts" style="margin-top:16px">
+      <button class="chip sm" id="stSnd" type="button">Sonido</button>
+      <button class="chip sm" id="stVoi" type="button">Voz</button>
+    </div>
+    <button class="chip reset" id="stStop" type="button" style="display:none;margin-top:14px">Terminar</button>
+    <div class="spacer"></div>
+  </section>
 </main>
 
 <div class="toast" id="toast" role="status"></div>
@@ -474,6 +531,35 @@
     <div class="pbtns"><button type="button" class="chip sm" id="oreset">Restablecer</button></div>
   </div>
 </div>
+<div class="sheet" id="stsheet" role="dialog" aria-label="Tabla de ejercicios">
+  <div class="card">
+    <div class="card-h"><h2>Tabla</h2><button type="button" id="sts-x" aria-label="Cerrar">×</button></div>
+    <div class="set"><span>Nombre</span><input type="text" id="stname" maxlength="40" class="tname-in"></div>
+    <div id="stfields"></div>
+    <div style="margin-top:12px"><button type="button" class="chip sm" id="stadd">+ Añadir ejercicio</button></div>
+    <div class="set"><span>Descanso entre ejercicios</span>
+      <div class="stepper" id="strestst"><button type="button" data-d="-1">&minus;</button><input type="number" inputmode="numeric" min="0" max="60" id="strest" class="tin"><button type="button" data-d="1">+</button></div><span>s</span></div>
+    <div class="set"><span>Cambio de lado</span>
+      <div class="stepper" id="stswapst"><button type="button" data-d="-1">&minus;</button><input type="number" inputmode="numeric" min="0" max="60" id="stswap" class="tin"><button type="button" data-d="1">+</button></div><span>s</span></div>
+    <div class="set"><span>Total</span><b id="sttotal">0:00</b></div>
+    <div class="pbtns">
+      <div class="pg"><button type="button" class="chip sm" id="stdel">Borrar</button><button type="button" class="chip sm" id="stdup">Duplicar</button></div>
+      <div class="pg r"><button type="button" class="chip sm" id="stcancel">Cancelar</button><button type="button" class="chip sm sel" id="stsave">Guardar</button></div>
+    </div>
+  </div>
+</div>
+<div class="sheet" id="stimp" role="dialog" aria-label="Nueva tabla">
+  <div class="card">
+    <div class="card-h"><h2>Nueva tabla</h2><button type="button" id="sti-x" aria-label="Cerrar">×</button></div>
+    <p class="mhint2" style="text-align:left;margin:6px 0 0">Pega aquí el código de la tabla que te prepara Claude a partir de tu foto o PDF.</p>
+    <textarea id="sttext" rows="6" placeholder='{"name":"Mi tabla","ex":[{"n":"Ejercicio","s":60,"l":0}]}' style="width:100%;margin-top:10px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);padding:12px;font:14px monospace;resize:vertical"></textarea>
+    <div id="stmsg" class="mhint2" style="text-align:left;min-height:18px;margin-top:6px"></div>
+    <div class="pbtns">
+      <div class="pg"><button type="button" class="chip sm" id="stpaste">Pegar</button><button type="button" class="chip sm" id="stblank">Crear vacía</button></div>
+      <div class="pg r"><button type="button" class="chip sm sel" id="stimpgo">Importar</button></div>
+    </div>
+  </div>
+</div>
 <div class="sheet" id="csheet" role="dialog" aria-label="Ritmo propio">
   <div class="card">
     <div class="card-h"><h2>Mi ritmo</h2><button type="button" id="cs-x" aria-label="Cerrar">×</button></div>
@@ -552,7 +638,12 @@
 <script>
 (function () {
   var ctx = null;
-  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [], log: [], mMin: 10, mEvery: 0, mPrep: 0, mStart: true, mSnd: 'gong', mAmb: 'none', mAmbVol: 0.5, holds: [], hGoal: 0, theme: 'auto', techOrder: [], techHidden: [] };
+  var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [], log: [], mMin: 10, mEvery: 0, mPrep: 0, mStart: true, mSnd: 'gong', mAmb: 'none', mAmbVol: 0.5, holds: [], hGoal: 0, theme: 'auto', techOrder: [], techHidden: [], stretch: [{ id: 'reset5', name: 'Reset matinal 5 min', ex: [
+    { n: 'Postura del niño', d: 'Estira espalda y caderas', s: 60, l: 0 },
+    { n: 'Gato-vaca', d: 'Mueve la columna con suavidad', s: 60, l: 0 },
+    { n: 'Postura de la mariposa', d: 'Abre caderas y muslos internos', s: 60, l: 0 },
+    { n: 'Puente', d: 'Activa glúteos e isquiotibiales', s: 60, l: 0 },
+    { n: 'Rodillas al pecho', d: 'Estira suavemente la zona lumbar', s: 60, l: 0 }] }], stTable: 'reset5', stRest: 5, stSwap: 3, stSnd: true, stVoice: true };
   try { var saved = JSON.parse(localStorage.getItem('tempo-settings') || '{}'); for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
   function save() { try { localStorage.setItem('tempo-settings', JSON.stringify(S)); } catch (e) {} }
   function audio() {
@@ -1672,10 +1763,233 @@
     renderStats(); render();
   })();
 
+  /* ---------- Estirar: tablas de ejercicios con cronómetro ---------- */
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var COL = { work: '#3a9a6a', rest: '#e08a30', prep: '#e08a30', swap: '#e0b030' };
+    var running = false, paused = false, finished = false, segs = [], starts = [], idx = 0, segEnd = 0, segRem = 0, lastC = 1e9, timer = null, wlock = null;
+    var ed = null, edIdx = -1;
+    function tables() { if (!Array.isArray(S.stretch)) S.stretch = []; return S.stretch; }
+    function cur() { var a = tables(), i; for (i = 0; i < a.length; i++) if (a[i].id === S.stTable) return a[i]; return a[0] || null; }
+    function uid() { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+    function mmss(x) { x = Math.max(0, Math.ceil(x)); return Math.floor(x / 60) + ':' + p2(x % 60); }
+    function ci(v, a, b, d) { v = parseInt(v, 10); if (isNaN(v)) v = d; return Math.max(a, Math.min(b, v)); }
+    function clean(t) {
+      var o = { id: (typeof t.id === 'string' && t.id) ? t.id : uid(), name: String(t.name || 'Tabla').slice(0, 40), ex: [] };
+      (Array.isArray(t.ex) ? t.ex : []).slice(0, 60).forEach(function (e) {
+        if (!e || !e.n) return;
+        o.ex.push({ n: String(e.n).slice(0, 40), d: String(e.d || '').slice(0, 100), s: ci(e.s, 5, 3600, 30), l: e.l ? 1 : 0 });
+      });
+      return o;
+    }
+    function build(t) {
+      var out = [], rest = ci(S.stRest, 0, 60, 5), swap = ci(S.stSwap, 0, 60, 3);
+      if (rest > 0) out.push({ k: 'prep', d: rest, ex: 0, side: 0 });
+      t.ex.forEach(function (e, i) {
+        if (e.l) { out.push({ k: 'work', d: e.s, ex: i, side: 1 }); if (swap > 0) out.push({ k: 'swap', d: swap, ex: i, side: 2 }); out.push({ k: 'work', d: e.s, ex: i, side: 2 }); }
+        else out.push({ k: 'work', d: e.s, ex: i, side: 0 });
+        if (i < t.ex.length - 1 && rest > 0) out.push({ k: 'rest', d: rest, ex: i + 1, side: 0 });
+      });
+      return out;
+    }
+    function startsOf(sg) { var st = []; sg.forEach(function (g, i) { if (g.k === 'work' && g.side <= 1) st[g.ex] = i; }); return st; }
+    function total(t) { var x = 0; build(t).forEach(function (g) { x += g.d; }); return x; }
+    function wlOn() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wlock = l; l.addEventListener('release', function () { if (wlock === l) wlock = null; }); }, function () {}); } catch (e) {} }
+    function wlOff() { try { if (wlock) { wlock.release(); wlock = null; } } catch (e) {} }
+    function vb(p) { try { if (S.stSnd && S.vibrate && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+    function say(t, d) { if (S.stVoice) speak(t, d, true); }
+    var SIDE = { 1: 'Lado derecho', 2: 'Lado izquierdo' };
+
+    function paintSel() {
+      var sel = $('stSel'), a = tables(), c = cur();
+      sel.innerHTML = '';
+      a.forEach(function (t) { var o = document.createElement('option'); o.value = t.id; o.textContent = t.name; if (c && t.id === c.id) o.selected = true; sel.appendChild(o); });
+      if (!a.length) { var o = document.createElement('option'); o.textContent = 'Sin tablas'; sel.appendChild(o); }
+    }
+    function paint() {
+      var t = cur(), active = running || paused;
+      $('stSel').disabled = active; $('stEdit').disabled = active || !t; $('stNew').disabled = active;
+      $('stIdle').style.display = active ? 'none' : ''; $('stRun').style.display = active ? '' : 'none';
+      $('stOpts').style.display = active ? 'none' : '';
+      $('stStop').style.display = active ? '' : 'none';
+      $('stSnd').classList.toggle('sel', !!S.stSnd); $('stVoi').classList.toggle('sel', !!S.stVoice);
+      $('stGo').textContent = running ? 'Pausar' : paused ? 'Continuar' : 'Empezar';
+      $('stPrev').disabled = $('stNextB').disabled = !active;
+      if (!active) {
+        var box = $('stList'); box.innerHTML = '';
+        if (!t) { $('stTot').textContent = 'Aún no hay tablas. Pulsa + para importar una.'; return; }
+        $('stTot').textContent = t.ex.length + ' ejercicios · total ' + mmss(total(t));
+        t.ex.forEach(function (e) {
+          var r = document.createElement('div'); r.className = 'strow';
+          r.innerHTML = '<span></span><b></b>'; r.firstChild.textContent = e.n;
+          if (e.l) { var sm = document.createElement('small'); sm.textContent = 'por lados'; r.firstChild.appendChild(sm); }
+          r.lastChild.textContent = (e.l ? '2 × ' : '') + mmss(e.s); box.appendChild(r);
+        });
+        $('stGo').disabled = !t.ex.length; document.title = 'Cuenta atrás y respiración';
+        return;
+      }
+      var g = segs[idx], ex = t.ex, e = ex[g.ex], l = running ? (segEnd - Date.now()) / 1000 : segRem; if (l < 0) l = 0;
+      var lab, side = '';
+      if (g.k === 'prep') lab = 'Prepárate · primer ejercicio';
+      else if (g.k === 'rest') lab = 'Descanso · a continuación';
+      else if (g.k === 'swap') lab = 'Cambia de lado';
+      else lab = 'Ejercicio ' + (g.ex + 1) + ' de ' + ex.length;
+      if (g.k === 'swap') side = 'Ahora: lado izquierdo'; else if (g.k === 'work' && g.side) side = SIDE[g.side] + ' (' + g.side + '/2)';
+      $('stLab').textContent = lab; $('stName').textContent = e.n; $('stDesc').textContent = e.d || '';
+      var sd = $('stSide'); sd.textContent = side; sd.style.background = side ? 'var(--soft)' : 'transparent';
+      $('stTime').textContent = mmss(l); $('stTime').style.color = COL[g.k];
+      $('stBar').style.width = Math.round((1 - l / g.d) * 100) + '%'; $('stBar').parentNode.style.color = COL[g.k];
+      var nx = '';
+      if (g.k === 'work') { var last = g.ex === ex.length - 1 && (g.side === 0 || g.side === 2); nx = last ? 'Último ejercicio' : (g.side === 1 ? 'Después: cambio de lado' : 'Siguiente: ' + ex[g.ex + 1].n); }
+      $('stNext').textContent = nx;
+      document.title = running ? mmss(l) + ' · Estirar' : 'Cuenta atrás y respiración';
+    }
+    function announce(g, e) {
+      if (g.k === 'work') {
+        if (S.stSnd) { tone(784, 0.28, 0.5); tone(1175, 0.4, 0.5, 0.24); }
+        say(g.side === 2 ? 'Lado izquierdo' : (e.n + (g.side === 1 ? '. Lado derecho' : '')), 650);
+      } else if (g.k === 'swap') {
+        if (S.stSnd) { tone(1175, 0.28, 0.5); tone(784, 0.4, 0.5, 0.24); }
+        say('Cambia de lado', 650);
+      } else {
+        if (S.stSnd) { tone(1175, 0.28, 0.5); tone(784, 0.4, 0.5, 0.24); }
+        say(g.k === 'prep' ? 'Prepárate. ' + e.n : 'Descanso. Siguiente, ' + e.n, 650);
+      }
+      vb([180, 80, 180]);
+    }
+    function startSeg(i, quiet) { idx = i; segEnd = Date.now() + segs[i].d * 1000; lastC = 1e9; if (!quiet) announce(segs[i], cur().ex[segs[i].ex]); }
+    function elapsed() { var x = 0, k, l; for (k = 0; k < idx; k++) x += segs[k].d; l = running ? (segEnd - Date.now()) / 1000 : segRem; return x + Math.max(0, segs[idx].d - l); }
+    function finish() {
+      clearInterval(timer); running = false; paused = false; finished = true; wlOff();
+      var t = cur(), tt = total(t);
+      if (S.stSnd) notify('end'); else vb([200, 100, 200]);
+      say('Tabla terminada', 1500);
+      toast('¡Tabla terminada!', tt, logSession('str', t.name, tt, true)); paint();
+    }
+    function tick() {
+      var l = (segEnd - Date.now()) / 1000;
+      if (l <= 0) { if (idx + 1 >= segs.length) { finish(); return; } startSeg(idx + 1); l = segs[idx].d; }
+      else { var c = Math.ceil(l); if (c <= 3 && c < segs[idx].d && c !== lastC) { lastC = c; if (S.stSnd) tone(880, 0.14, 0.45); vb(60); } }
+      paint();
+    }
+    function start() {
+      var t = cur(); if (!t || !t.ex.length) return;
+      audio(); stopAlarm(); segs = build(t); starts = startsOf(segs); finished = false; running = true; paused = false; wlOn();
+      startSeg(0); clearInterval(timer); timer = setInterval(tick, 100); paint();
+    }
+    function pause() { segRem = Math.max(0, (segEnd - Date.now()) / 1000); running = false; paused = true; clearInterval(timer); wlOff(); hush(); paint(); }
+    function resume() { audio(); segEnd = Date.now() + segRem * 1000; running = true; paused = false; wlOn(); clearInterval(timer); timer = setInterval(tick, 100); paint(); }
+    function stop() {
+      var el = (running || paused) ? elapsed() : 0;
+      clearInterval(timer); running = false; paused = false; wlOff(); hush(); var t = cur();
+      var st = el >= 20 ? logSession('str', t.name, el, false) : null; if (st) toast('Sesión guardada', el, st);
+      paint();
+    }
+    function jump(i) { if (i < 0 || i >= segs.length) return; var wasPaused = !running; startSeg(i); if (wasPaused) { segRem = segs[i].d; running = false; paused = true; clearInterval(timer); } paint(); }
+    function goNext() {
+      var g = segs[idx];
+      if (g.k === 'prep' || g.k === 'rest') { jump(starts[g.ex]); return; }
+      if (starts[g.ex + 1] !== undefined) jump(starts[g.ex + 1]);
+    }
+    function goPrev() {
+      var g = segs[idx], e = (g.k === 'prep' || g.k === 'rest') ? g.ex - 1 : g.ex, sec = segs[idx].d - (running ? (segEnd - Date.now()) / 1000 : segRem);
+      if (g.k === 'prep') { jump(starts[0]); return; }
+      if (g.k === 'rest') { jump(starts[Math.max(0, e)]); return; }
+      if (idx !== starts[e] || sec > 3) jump(starts[e]); else jump(starts[Math.max(0, e - 1)]);
+    }
+    $('stGo').addEventListener('click', function () { (running || paused) ? (running ? pause() : resume()) : start(); });
+    $('stStop').addEventListener('click', stop);
+    $('stNextB').addEventListener('click', goNext); $('stPrev').addEventListener('click', goPrev);
+    $('stSnd').addEventListener('click', function () { S.stSnd = !S.stSnd; save(); paint(); if (S.stSnd) tone(880, 0.14, 0.45); });
+    $('stVoi').addEventListener('click', function () { S.stVoice = !S.stVoice; save(); paint(); if (S.stVoice) speak('Voz activada', 0, true); });
+    $('stSel').addEventListener('change', function () { S.stTable = this.value; save(); paint(); });
+    document.addEventListener('visibilitychange', function () { if (running) { tick(); if (!document.hidden && !wlock) wlOn(); } });
+
+    /* ----- editor ----- */
+    var sh = $('stsheet');
+    function edTotal() { var t = clean(ed), x = 0; var sv = [S.stRest, S.stSwap]; x = total(t); $('sttotal').textContent = mmss(x); }
+    function paintEd() {
+      var box = $('stfields'); box.innerHTML = '';
+      ed.ex.forEach(function (e, i) {
+        var r = document.createElement('div'); r.className = 'exr';
+        r.innerHTML = '<div class="r1"><input type="text" class="tname-in" maxlength="40" placeholder="Ejercicio"><button type="button" class="sm2" aria-label="Subir">↑</button><button type="button" class="sm2" aria-label="Bajar">↓</button><button type="button" class="sm2" aria-label="Quitar">×</button></div>' +
+          '<div class="r2"><input type="text" maxlength="100" placeholder="Descripción (opcional)"></div>' +
+          '<div class="r3"><div class="stepper"><button type="button" data-d="-5">&minus;</button><input type="number" inputmode="numeric" class="tin" min="5" max="3600"><button type="button" data-d="5">+</button></div><span>s</span>' +
+          '<label><input type="checkbox"> por lados</label></div>';
+        var nm = r.querySelector('.r1 input'), ds = r.querySelector('.r2 input'), sec = r.querySelector('.r3 .tin'), lb = r.querySelector('.r3 label input'), bt = r.querySelectorAll('.sm2');
+        nm.value = e.n; ds.value = e.d; sec.value = e.s; lb.checked = !!e.l;
+        nm.addEventListener('input', function () { e.n = nm.value; }); ds.addEventListener('input', function () { e.d = ds.value; });
+        function setS(v) { e.s = ci(v, 5, 3600, 30); sec.value = e.s; edTotal(); }
+        sec.addEventListener('change', function () { setS(sec.value); });
+        r.querySelector('.stepper').addEventListener('click', function (ev) { var d = ev.target.getAttribute && ev.target.getAttribute('data-d'); if (d) setS(e.s + +d); });
+        lb.addEventListener('change', function () { e.l = lb.checked ? 1 : 0; edTotal(); });
+        bt[2].addEventListener('click', function () { ed.ex.splice(i, 1); paintEd(); });
+        bt[0].disabled = i === 0; bt[1].disabled = i === ed.ex.length - 1;
+        bt[0].addEventListener('click', function () { var x = ed.ex[i]; ed.ex[i] = ed.ex[i - 1]; ed.ex[i - 1] = x; paintEd(); });
+        bt[1].addEventListener('click', function () { var x = ed.ex[i]; ed.ex[i] = ed.ex[i + 1]; ed.ex[i + 1] = x; paintEd(); });
+        box.appendChild(r);
+      });
+      $('strest').value = S.stRest; $('stswap').value = S.stSwap; edTotal();
+    }
+    function openEd(t) {
+      ed = JSON.parse(JSON.stringify(t)); $('stname').value = ed.name; $('stdel').style.display = tables().length > 0 && edIdx >= 0 ? '' : 'none'; $('stdup').style.display = edIdx >= 0 ? '' : 'none';
+      $('stdel').textContent = 'Borrar'; delArmed = false; paintEd(); sh.classList.add('on');
+    }
+    var delArmed = false;
+    function closeEd() { sh.classList.remove('on'); }
+    function saveEd() {
+      ed.name = $('stname').value.trim() || 'Tabla'; var t = clean(ed), a = tables();
+      if (!t.ex.length) { $('stadd').textContent = 'Añade al menos un ejercicio'; setTimeout(function () { $('stadd').textContent = '+ Añadir ejercicio'; }, 1800); return; }
+      if (edIdx >= 0) a[edIdx] = t; else a.push(t);
+      S.stTable = t.id; save(); paintSel(); paint(); closeEd();
+    }
+    function setT(k, v) { S[k] = ci(v, 0, 60, k === 'stRest' ? 5 : 3); $(k === 'stRest' ? 'strest' : 'stswap').value = S[k]; save(); edTotal(); }
+    $('strestst').addEventListener('click', function (e) { var d = e.target.getAttribute && e.target.getAttribute('data-d'); if (d) setT('stRest', S.stRest + +d); });
+    $('stswapst').addEventListener('click', function (e) { var d = e.target.getAttribute && e.target.getAttribute('data-d'); if (d) setT('stSwap', S.stSwap + +d); });
+    $('strest').addEventListener('change', function () { setT('stRest', this.value); }); $('stswap').addEventListener('change', function () { setT('stSwap', this.value); });
+    $('stEdit').addEventListener('click', function () { var t = cur(); if (!t) return; edIdx = tables().indexOf(t); openEd(t); });
+    $('stadd').addEventListener('click', function () { ed.ex.push({ n: '', d: '', s: 30, l: 0 }); paintEd(); var f = $('stfields').querySelectorAll('.r1 input'); if (f.length) f[f.length - 1].focus(); });
+    $('sts-x').addEventListener('click', closeEd); $('stcancel').addEventListener('click', closeEd); $('stsave').addEventListener('click', saveEd);
+    sh.addEventListener('click', function (e) { if (e.target === sh) closeEd(); });
+    $('stdup').addEventListener('click', function () {
+      var cp = JSON.parse(JSON.stringify(ed)); cp.name = $('stname').value.trim() || ed.name; cp = clean(cp); cp.id = uid();
+      cp.name = (cp.name.length + 8 > 40 ? cp.name.slice(0, 32) : cp.name) + ' (copia)'; tables().push(cp); S.stTable = cp.id; save(); paintSel(); paint();
+      edIdx = tables().length - 1; openEd(cp);
+    });
+    $('stdel').addEventListener('click', function () {
+      if (!delArmed) { delArmed = true; this.textContent = '¿Seguro?'; return; }
+      tables().splice(edIdx, 1); var a = tables(); S.stTable = a.length ? a[0].id : ''; save(); paintSel(); paint(); closeEd();
+    });
+
+    /* ----- importar / nueva ----- */
+    var ish = $('stimp');
+    function msg(t) { $('stmsg').textContent = t || ''; }
+    function importText(txt) {
+      var data; try { data = JSON.parse(txt.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '')); } catch (e) { return 'No es un código válido. Pégalo completo, tal como te lo he dado.'; }
+      var list = Array.isArray(data) ? data : (data && Array.isArray(data.tables) ? data.tables : [data]), added = [];
+      list.slice(0, 30).forEach(function (t) { if (!t || typeof t !== 'object') return; var c = clean(t); c.id = uid(); if (c.ex.length) added.push(c); });
+      if (!added.length) return 'No he encontrado ejercicios en ese código.';
+      added.forEach(function (c) { tables().push(c); }); S.stTable = added[0].id; save(); paintSel(); paint(); return '';
+    }
+    $('stNew').addEventListener('click', function () { $('sttext').value = ''; msg(''); ish.classList.add('on'); });
+    $('sti-x').addEventListener('click', function () { ish.classList.remove('on'); });
+    ish.addEventListener('click', function (e) { if (e.target === ish) ish.classList.remove('on'); });
+    $('stpaste').addEventListener('click', function () {
+      try { navigator.clipboard.readText().then(function (t) { $('sttext').value = t; msg(t ? '' : 'El portapapeles está vacío.'); }, function () { msg('No puedo leer el portapapeles. Mantén pulsado en el cuadro y elige Pegar.'); }); } catch (e) { msg('Mantén pulsado en el cuadro y elige Pegar.'); }
+    });
+    $('stimpgo').addEventListener('click', function () { var r = importText($('sttext').value || ''); if (r) msg(r); else { ish.classList.remove('on'); toast('Tabla importada', 0, null, cur().ex.length + ' ejercicios'); } });
+    $('stblank').addEventListener('click', function () { ish.classList.remove('on'); edIdx = -1; openEd({ id: uid(), name: 'Nueva tabla', ex: [{ n: '', d: '', s: 30, l: 0 }] }); });
+
+    // asegura una tabla válida seleccionada
+    if (!cur() && tables().length) S.stTable = tables()[0].id;
+    S.stRest = ci(S.stRest, 0, 60, 5); S.stSwap = ci(S.stSwap, 0, 60, 3);
+    paintSel(); paint();
+  })();
+
   /* ---------- Historial (hoja) ---------- */
   (function () {
     var $ = function (id) { return document.getElementById(id); };
-    var sh = $('hsheet'), armed = false, KN = { cuenta: 'Cuenta atrás', resp: 'Respiración', int: 'Intervalos', med: 'Meditación' };
+    var sh = $('hsheet'), armed = false, KN = { cuenta: 'Cuenta atrás', resp: 'Respiración', int: 'Intervalos', med: 'Meditación', str: 'Estiramientos' };
     function chart(by) {
       var days = [], i, d, mx = 1, W = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
       for (i = 6; i >= 0; i--) { d = new Date(); d.setDate(d.getDate() - i); days.push({ k: dkey(d), w: W[d.getDay()], v: Math.round((by[dkey(d)] || 0) / 60) }); }
@@ -1847,7 +2161,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v26';
+var VERSION = 'v27';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
