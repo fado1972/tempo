@@ -1,6 +1,7 @@
-const CACHE = 'tempo-v27';
+const CACHE = 'tempo-v28';
 const FILES = ['./', 'index.html', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png'];
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png',
+  'img/nino.webp', 'img/gato-vaca.webp', 'img/mariposa.webp', 'img/puente.webp', 'img/rodillas.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

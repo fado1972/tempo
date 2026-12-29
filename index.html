@@ -156,12 +156,19 @@
   .stlab { margin-top:16px; font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted); }
   .stname { margin:6px 0 0; font:500 30px Georgia,"Times New Roman",serif; text-align:center; line-height:1.15; }
   .stdesc { margin:6px 0 0; color:var(--muted); font-size:15px; text-align:center; min-height:20px; }
+  .stimg { margin-top:10px; background:#fff; border-radius:16px; padding:6px 10px; display:none; box-shadow:0 0 0 1px var(--line); }
+  .stimg img { display:block; max-width:100%; max-height:150px; width:auto; height:auto; }
+  #stRun.hasimg .time { font-size:clamp(64px,19vw,96px); }
+  #stRun.hasimg .stside { min-height:26px; margin-top:8px; }
+  .strow .th { flex:none; width:64px; height:40px; background:#fff; border-radius:10px; box-shadow:0 0 0 1px var(--line); display:flex; align-items:center; justify-content:center; margin-right:12px; }
+  .strow .th img { width:100%; height:100%; object-fit:contain; padding:3px; box-sizing:border-box; }
+  .strow .nm { flex:1; min-width:0; }
   .stside { margin-top:10px; min-height:30px; padding:4px 16px; border-radius:999px; font-size:15px; font-weight:600; }
   #stRun .time { font-size:clamp(84px,25vw,130px); margin:6px 0 0; }
   .stbar { width:80%; max-width:320px; height:6px; border-radius:3px; background:var(--soft); margin-top:6px; overflow:hidden; }
   .stbar i { display:block; height:100%; width:0; background:currentColor; border-radius:3px; }
   #stList { width:100%; max-width:380px; margin-top:6px; }
-  .strow { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:11px 2px; border-bottom:1px solid var(--line); font-size:17px; }
+  .strow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 2px; border-bottom:1px solid var(--line); font-size:17px; }
   .strow small { color:var(--muted); font-size:13px; margin-left:6px; }
   .strow b { font-weight:400; font-variant-numeric:tabular-nums; color:var(--muted); white-space:nowrap; }
   .exr { padding:12px 0; border-bottom:1px solid var(--line); }
@@ -418,6 +425,7 @@
       <div class="stlab" id="stLab"></div>
       <h2 class="stname" id="stName"></h2>
       <p class="stdesc" id="stDesc"></p>
+      <div class="stimg" id="stImgBox"><img id="stImg" alt=""></div>
       <div class="stside" id="stSide"></div>
       <div class="time" id="stTime">1:00</div>
       <div class="stbar"><i id="stBar"></i></div>
@@ -639,11 +647,11 @@
 (function () {
   var ctx = null;
   var S = { sound: 'bell', volume: 0.8, vibrate: true, mid: false, phase: true, initial: 60, rounds: 10, tech: 'r142', dur: {}, tab: 'p-timer', target: 0, presets: null, preset: '', iSound: true, iVib: true, lastBackup: '', voice: false, voiceRate: 1, custom: [], log: [], mMin: 10, mEvery: 0, mPrep: 0, mStart: true, mSnd: 'gong', mAmb: 'none', mAmbVol: 0.5, holds: [], hGoal: 0, theme: 'auto', techOrder: [], techHidden: [], stretch: [{ id: 'reset5', name: 'Reset matinal 5 min', ex: [
-    { n: 'Postura del niño', d: 'Estira espalda y caderas', s: 60, l: 0 },
-    { n: 'Gato-vaca', d: 'Mueve la columna con suavidad', s: 60, l: 0 },
-    { n: 'Postura de la mariposa', d: 'Abre caderas y muslos internos', s: 60, l: 0 },
-    { n: 'Puente', d: 'Activa glúteos e isquiotibiales', s: 60, l: 0 },
-    { n: 'Rodillas al pecho', d: 'Estira suavemente la zona lumbar', s: 60, l: 0 }] }], stTable: 'reset5', stRest: 5, stSwap: 3, stSnd: true, stVoice: true };
+    { n: 'Postura del niño', d: 'Estira espalda y caderas', s: 60, l: 0, i: 'img/nino.webp' },
+    { n: 'Gato-vaca', d: 'Mueve la columna con suavidad', s: 60, l: 0, i: 'img/gato-vaca.webp' },
+    { n: 'Postura de la mariposa', d: 'Abre caderas y muslos internos', s: 60, l: 0, i: 'img/mariposa.webp' },
+    { n: 'Puente', d: 'Activa glúteos e isquiotibiales', s: 60, l: 0, i: 'img/puente.webp' },
+    { n: 'Rodillas al pecho', d: 'Estira suavemente la zona lumbar', s: 60, l: 0, i: 'img/rodillas.webp' }] }], stTable: 'reset5', stRest: 5, stSwap: 3, stSnd: true, stVoice: true };
   try { var saved = JSON.parse(localStorage.getItem('tempo-settings') || '{}'); for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
   function save() { try { localStorage.setItem('tempo-settings', JSON.stringify(S)); } catch (e) {} }
   function audio() {
@@ -1778,7 +1786,9 @@
       var o = { id: (typeof t.id === 'string' && t.id) ? t.id : uid(), name: String(t.name || 'Tabla').slice(0, 40), ex: [] };
       (Array.isArray(t.ex) ? t.ex : []).slice(0, 60).forEach(function (e) {
         if (!e || !e.n) return;
-        o.ex.push({ n: String(e.n).slice(0, 40), d: String(e.d || '').slice(0, 100), s: ci(e.s, 5, 3600, 30), l: e.l ? 1 : 0 });
+        var x = { n: String(e.n).slice(0, 40), d: String(e.d || '').slice(0, 100), s: ci(e.s, 5, 3600, 30), l: e.l ? 1 : 0 };
+        if (typeof e.i === 'string' && /^img\/[\w.-]{1,60}\.(webp|png|jpe?g)$/.test(e.i)) x.i = e.i;
+        o.ex.push(x);
       });
       return o;
     }
@@ -1821,8 +1831,10 @@
         $('stTot').textContent = t.ex.length + ' ejercicios · total ' + mmss(total(t));
         t.ex.forEach(function (e) {
           var r = document.createElement('div'); r.className = 'strow';
-          r.innerHTML = '<span></span><b></b>'; r.firstChild.textContent = e.n;
-          if (e.l) { var sm = document.createElement('small'); sm.textContent = 'por lados'; r.firstChild.appendChild(sm); }
+          r.innerHTML = (e.i ? '<div class="th"><img alt=""></div>' : '') + '<span class="nm"></span><b></b>';
+          if (e.i) { var ti = r.querySelector('img'); ti.src = e.i; ti.onerror = function () { this.parentNode.style.display = 'none'; }; }
+          var nm = r.querySelector('.nm'); nm.textContent = e.n;
+          if (e.l) { var sm = document.createElement('small'); sm.textContent = 'por lados'; nm.appendChild(sm); }
           r.lastChild.textContent = (e.l ? '2 × ' : '') + mmss(e.s); box.appendChild(r);
         });
         $('stGo').disabled = !t.ex.length; document.title = 'Cuenta atrás y respiración';
@@ -1836,6 +1848,9 @@
       else lab = 'Ejercicio ' + (g.ex + 1) + ' de ' + ex.length;
       if (g.k === 'swap') side = 'Ahora: lado izquierdo'; else if (g.k === 'work' && g.side) side = SIDE[g.side] + ' (' + g.side + '/2)';
       $('stLab').textContent = lab; $('stName').textContent = e.n; $('stDesc').textContent = e.d || '';
+      var im = $('stImg'), ib = $('stImgBox');
+      if (e.i) { if (im.getAttribute('src') !== e.i) { im.setAttribute('src', e.i); } im.alt = e.n; ib.style.display = 'inline-block'; } else { ib.style.display = 'none'; }
+      $('stRun').classList.toggle('hasimg', !!e.i);
       var sd = $('stSide'); sd.textContent = side; sd.style.background = side ? 'var(--soft)' : 'transparent';
       $('stTime').textContent = mmss(l); $('stTime').style.color = COL[g.k];
       $('stBar').style.width = Math.round((1 - l / g.d) * 100) + '%'; $('stBar').parentNode.style.color = COL[g.k];
@@ -1980,6 +1995,9 @@
     $('stimpgo').addEventListener('click', function () { var r = importText($('sttext').value || ''); if (r) msg(r); else { ish.classList.remove('on'); toast('Tabla importada', 0, null, cur().ex.length + ' ejercicios'); } });
     $('stblank').addEventListener('click', function () { ish.classList.remove('on'); edIdx = -1; openEd({ id: uid(), name: 'Nueva tabla', ex: [{ n: '', d: '', s: 30, l: 0 }] }); });
 
+    var IMG = { 'postura del niño': 'nino', 'gato-vaca': 'gato-vaca', 'postura de la mariposa': 'mariposa', 'puente': 'puente', 'rodillas al pecho': 'rodillas' }, mig = false;
+    tables().forEach(function (t) { (t.ex || []).forEach(function (e) { var k = IMG[String(e.n).toLowerCase()]; if (!e.i && k && t.id === 'reset5') { e.i = 'img/' + k + '.webp'; mig = true; } }); });
+    if (mig) save();
     // asegura una tabla válida seleccionada
     if (!cur() && tables().length) S.stTable = tables()[0].id;
     S.stRest = ci(S.stRest, 0, 60, 5); S.stSwap = ci(S.stSwap, 0, 60, 3);
@@ -2161,7 +2179,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v27';
+var VERSION = 'v28';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
