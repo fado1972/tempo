@@ -651,7 +651,7 @@
     { n: 'Gato-vaca', d: 'Mueve la columna con suavidad', s: 60, l: 0, i: 'img/gato-vaca.webp' },
     { n: 'Postura de la mariposa', d: 'Abre caderas y muslos internos', s: 60, l: 0, i: 'img/mariposa.webp' },
     { n: 'Puente', d: 'Activa glúteos e isquiotibiales', s: 60, l: 0, i: 'img/puente.webp' },
-    { n: 'Rodillas al pecho', d: 'Estira suavemente la zona lumbar', s: 60, l: 0, i: 'img/rodillas.webp' }] }], stTable: 'reset5', stRest: 5, stSwap: 3, stSnd: true, stVoice: true };
+    { n: 'Rodillas al pecho', d: 'Estira suavemente la zona lumbar', s: 60, l: 0, i: 'img/rodillas.webp' }] }], stTable: 'reset5', stRest: 5, stSwap: 3, stSnd: true, stVoice: true, stSeeded: ['reset5'] };
   try { var saved = JSON.parse(localStorage.getItem('tempo-settings') || '{}'); for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
   function save() { try { localStorage.setItem('tempo-settings', JSON.stringify(S)); } catch (e) {} }
   function audio() {
@@ -1998,6 +1998,25 @@
     var IMG = { 'postura del niño': 'nino', 'gato-vaca': 'gato-vaca', 'postura de la mariposa': 'mariposa', 'puente': 'puente', 'rodillas al pecho': 'rodillas' }, mig = false;
     tables().forEach(function (t) { (t.ex || []).forEach(function (e) { var k = IMG[String(e.n).toLowerCase()]; if (!e.i && k && t.id === 'reset5') { e.i = 'img/' + k + '.webp'; mig = true; } }); });
     if (mig) save();
+    // Tablas que traigo ya preparadas: se añaden una sola vez (si las borras, no vuelven)
+    var SEEDS = [{ id: 'movi16', name: 'Movilidad y descompresión', ex: [
+      { n: 'Extensión torácica en pared', d: 'Mejora la movilidad de la columna torácica y los hombros', s: 60, l: 0, i: 'img/extension-pared.webp' },
+      { n: 'Piernas en la pared', d: 'Descomprime suavemente la columna', s: 60, l: 0, i: 'img/piernas-pared.webp' },
+      { n: 'Postura de la rana', d: 'Abre la cadera y la ingle', s: 60, l: 0, i: 'img/rana.webp' },
+      { n: 'Torsión espinal tumbado', d: 'Libera la tensión lumbar y abre caderas y pecho', s: 60, l: 1, i: 'img/torsion.webp' },
+      { n: 'Estiramiento de hombros en pared', d: 'Mejora la movilidad torácica y alivia cuello y hombros', s: 60, l: 0, i: 'img/hombros-pared.webp' },
+      { n: 'Postura del niño', d: 'Descomprime suavemente la columna', s: 60, l: 0, i: 'img/nino2.webp' },
+      { n: 'Puente de glúteos', d: 'Activa los glúteos y reduce la presión lumbar', s: 60, l: 0, i: 'img/puente-gluteos.webp' },
+      { n: 'Estiramiento isquiotibial con correa', d: 'Estira suavemente los isquiotibiales', s: 60, l: 1, i: 'img/isquios-correa.webp' }] }];
+    if (!Array.isArray(S.stSeeded)) S.stSeeded = [];
+    SEEDS.forEach(function (sd) {
+      if (S.stSeeded.indexOf(sd.id) >= 0) return;
+      S.stSeeded.push(sd.id);
+      var has = false; tables().forEach(function (t) { if (t.id === sd.id) has = true; });
+      if (!has) tables().push(JSON.parse(JSON.stringify(sd)));
+      mig = true;
+    });
+    if (mig) save();
     // asegura una tabla válida seleccionada
     if (!cur() && tables().length) S.stTable = tables()[0].id;
     S.stRest = ci(S.stRest, 0, 60, 5); S.stSwap = ci(S.stSwap, 0, 60, 3);
@@ -2179,7 +2198,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v28';
+var VERSION = 'v29';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
