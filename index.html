@@ -169,6 +169,13 @@
   .stbar i { display:block; height:100%; width:0; background:currentColor; border-radius:3px; }
   #stList { width:100%; max-width:380px; margin-top:6px; }
   .strow { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 2px; border-bottom:1px solid var(--line); font-size:17px; }
+  .strow .ck { flex:none; display:flex; align-items:center; justify-content:center; width:36px; height:40px; margin:0 6px 0 0; cursor:pointer; }
+  .strow .ck input { -webkit-appearance:none; appearance:none; width:24px; height:24px; margin:0; border:2px solid var(--muted); border-radius:7px; background:transparent; position:relative; cursor:pointer; }
+  .strow .ck input:checked { background:var(--ink); border-color:var(--ink); }
+  .strow .ck input:checked::after { content:''; position:absolute; left:6px; top:1px; width:6px; height:12px; border:solid var(--on); border-width:0 2.5px 2.5px 0; transform:rotate(45deg); }
+  .strow.off .th, .strow.off .nm, .strow.off b { opacity:.4; }
+  .stq { display:flex; justify-content:center; gap:18px; margin:2px 0 4px; }
+  .stq button { background:none; border:0; color:var(--muted); font:inherit; font-size:14px; padding:6px 4px; text-decoration:underline; cursor:pointer; }
   .strow small { color:var(--muted); font-size:13px; margin-left:6px; }
   .strow b { font-weight:400; font-variant-numeric:tabular-nums; color:var(--muted); white-space:nowrap; }
   .exr { padding:12px 0; border-bottom:1px solid var(--line); }
@@ -419,6 +426,7 @@
     </div>
     <div id="stIdle" class="stbox">
       <div class="tot" id="stTot" style="margin:14px 0 4px"></div>
+      <div id="stAllB" class="stq"><button type="button" id="stAllOn">Marcar todos</button><button type="button" id="stAllOff">Quitar todos</button></div>
       <div id="stList"></div>
     </div>
     <div id="stRun" class="stbox" style="display:none">
@@ -1787,6 +1795,7 @@
       (Array.isArray(t.ex) ? t.ex : []).slice(0, 60).forEach(function (e) {
         if (!e || !e.n) return;
         var x = { n: String(e.n).slice(0, 40), d: String(e.d || '').slice(0, 100), s: ci(e.s, 5, 3600, 30), l: e.l ? 1 : 0 };
+        if (e.o) x.o = 1;
         if (typeof e.i === 'string' && /^img\/[\w.-]{1,60}\.(webp|png|jpe?g)$/.test(e.i)) x.i = e.i;
         o.ex.push(x);
       });
@@ -1803,7 +1812,8 @@
       return out;
     }
     function startsOf(sg) { var st = []; sg.forEach(function (g, i) { if (g.k === 'work' && g.side <= 1) st[g.ex] = i; }); return st; }
-    function total(t) { var x = 0; build(t).forEach(function (g) { x += g.d; }); return x; }
+    function act(t) { return t ? { id: t.id, name: t.name, ex: t.ex.filter(function (e) { return !e.o; }) } : t; }
+    function total(t) { var x = 0; if (!act(t).ex.length) return 0; build(act(t)).forEach(function (g) { x += g.d; }); return x; }
     function wlOn() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wlock = l; l.addEventListener('release', function () { if (wlock === l) wlock = null; }); }, function () {}); } catch (e) {} }
     function wlOff() { try { if (wlock) { wlock.release(); wlock = null; } } catch (e) {} }
     function vb(p) { try { if (S.stSnd && S.vibrate && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
@@ -1817,7 +1827,7 @@
       if (!a.length) { var o = document.createElement('option'); o.textContent = 'Sin tablas'; sel.appendChild(o); }
     }
     function paint() {
-      var t = cur(), active = running || paused;
+      var t = cur(), active = running || paused; if (active) t = act(t);
       $('stSel').disabled = active; $('stEdit').disabled = active || !t; $('stNew').disabled = active;
       $('stIdle').style.display = active ? 'none' : ''; $('stRun').style.display = active ? '' : 'none';
       $('stOpts').style.display = active ? 'none' : '';
@@ -1828,16 +1838,20 @@
       if (!active) {
         var box = $('stList'); box.innerHTML = '';
         if (!t) { $('stTot').textContent = 'Aún no hay tablas. Pulsa + para importar una.'; return; }
-        $('stTot').textContent = t.ex.length + ' ejercicios · total ' + mmss(total(t));
+        var na = t.ex.filter(function (e) { return !e.o; }).length;
+        $('stTot').textContent = (na === t.ex.length ? t.ex.length + ' ejercicios' : na + ' de ' + t.ex.length + ' ejercicios') + ' · total ' + mmss(total(t));
+        $('stAllB').style.display = t.ex.length > 1 ? '' : 'none';
         t.ex.forEach(function (e) {
-          var r = document.createElement('div'); r.className = 'strow';
-          r.innerHTML = (e.i ? '<div class="th"><img alt=""></div>' : '') + '<span class="nm"></span><b></b>';
+          var r = document.createElement('div'); r.className = 'strow' + (e.o ? ' off' : '');
+          r.innerHTML = '<label class="ck"><input type="checkbox" aria-label="Incluir ejercicio"></label>' + (e.i ? '<div class="th"><img alt=""></div>' : '') + '<span class="nm"></span><b></b>';
+          var cb = r.querySelector('.ck input'); cb.checked = !e.o;
+          cb.addEventListener('change', function () { if (cb.checked) delete e.o; else e.o = 1; save(); paint(); });
           if (e.i) { var ti = r.querySelector('img'); ti.src = e.i; ti.onerror = function () { this.parentNode.style.display = 'none'; }; }
           var nm = r.querySelector('.nm'); nm.textContent = e.n;
           if (e.l) { var sm = document.createElement('small'); sm.textContent = 'por lados'; nm.appendChild(sm); }
           r.lastChild.textContent = (e.l ? '2 × ' : '') + mmss(e.s); box.appendChild(r);
         });
-        $('stGo').disabled = !t.ex.length; document.title = 'Cuenta atrás y respiración';
+        $('stGo').disabled = !na; document.title = 'Cuenta atrás y respiración';
         return;
       }
       var g = segs[idx], ex = t.ex, e = ex[g.ex], l = running ? (segEnd - Date.now()) / 1000 : segRem; if (l < 0) l = 0;
@@ -1872,11 +1886,11 @@
       }
       vb([180, 80, 180]);
     }
-    function startSeg(i, quiet) { idx = i; segEnd = Date.now() + segs[i].d * 1000; lastC = 1e9; if (!quiet) announce(segs[i], cur().ex[segs[i].ex]); }
+    function startSeg(i, quiet) { idx = i; segEnd = Date.now() + segs[i].d * 1000; lastC = 1e9; if (!quiet) announce(segs[i], act(cur()).ex[segs[i].ex]); }
     function elapsed() { var x = 0, k, l; for (k = 0; k < idx; k++) x += segs[k].d; l = running ? (segEnd - Date.now()) / 1000 : segRem; return x + Math.max(0, segs[idx].d - l); }
     function finish() {
       clearInterval(timer); running = false; paused = false; finished = true; wlOff();
-      var t = cur(), tt = total(t);
+      var t = act(cur()), tt = total(t);
       if (S.stSnd) notify('end'); else vb([200, 100, 200]);
       say('Tabla terminada', 1500);
       toast('¡Tabla terminada!', tt, logSession('str', t.name, tt, true)); paint();
@@ -1888,7 +1902,7 @@
       paint();
     }
     function start() {
-      var t = cur(); if (!t || !t.ex.length) return;
+      var t = act(cur()); if (!t || !t.ex.length) return;
       audio(); stopAlarm(); segs = build(t); starts = startsOf(segs); finished = false; running = true; paused = false; wlOn();
       startSeg(0); clearInterval(timer); timer = setInterval(tick, 100); paint();
     }
@@ -1896,7 +1910,7 @@
     function resume() { audio(); segEnd = Date.now() + segRem * 1000; running = true; paused = false; wlOn(); clearInterval(timer); timer = setInterval(tick, 100); paint(); }
     function stop() {
       var el = (running || paused) ? elapsed() : 0;
-      clearInterval(timer); running = false; paused = false; wlOff(); hush(); var t = cur();
+      clearInterval(timer); running = false; paused = false; wlOff(); hush(); var t = act(cur());
       var st = el >= 20 ? logSession('str', t.name, el, false) : null; if (st) toast('Sesión guardada', el, st);
       paint();
     }
@@ -1918,6 +1932,9 @@
     $('stSnd').addEventListener('click', function () { S.stSnd = !S.stSnd; save(); paint(); if (S.stSnd) tone(880, 0.14, 0.45); });
     $('stVoi').addEventListener('click', function () { S.stVoice = !S.stVoice; save(); paint(); if (S.stVoice) speak('Voz activada', 0, true); });
     $('stSel').addEventListener('change', function () { S.stTable = this.value; save(); paint(); });
+    function setAll(on) { var t = cur(); if (!t) return; t.ex.forEach(function (e) { if (on) delete e.o; else e.o = 1; }); save(); paint(); }
+    $('stAllOn').addEventListener('click', function () { setAll(true); });
+    $('stAllOff').addEventListener('click', function () { setAll(false); });
     document.addEventListener('visibilitychange', function () { if (running) { tick(); if (!document.hidden && !wlock) wlOn(); } });
 
     /* ----- editor ----- */
@@ -2211,7 +2228,7 @@
   })();
   paintSound();
 })();
-var VERSION = 'v30';
+var VERSION = 'v31';
 document.getElementById('ver').textContent = VERSION;
 document.getElementById('ver2').textContent = 'Tempo ' + VERSION;
 document.getElementById('upd').addEventListener('click', function () {
